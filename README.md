@@ -8,4 +8,6 @@ It is one static page with no build step. `index.html` holds everything, `img` t
 
 - Moon: drawn in dots from a [Vecteezy photo](https://www.vecteezy.com/photo/75414876-close-up-view-of-the-moon-s-cratered-surface-and), used under licence.
 - Moonlight in the opening: brightness follows NASA's [Moon Phase and Libration, 2026](https://svs.gsfc.nasa.gov/5587), Scientific Visualization Studio.
+- Milky Way: redrawn in dots from [a render by Kevinmloch](https://commons.wikimedia.org/wiki/File:Milky_Way_360_equirectangular_rendering_with_foreground_stars_removed.png) made with ESA Gaia EDR3 data, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); tone, scale and sharpness changed.
+- The faint sky around it: NASA's [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851), Scientific Visualization Studio.
 - Fonts: Space Grotesk and Space Mono, under the SIL Open Font License (`fonts/OFL.txt`).
