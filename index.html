@@ -90,9 +90,9 @@ main h1:focus,main h1:focus-visible{outline:none}#drift{right:auto;bottom:auto}#
 <canvas id="sky" class="art" aria-hidden="true"></canvas><canvas id="drift" class="art" aria-hidden="true"></canvas><canvas id="stars" class="art" aria-hidden="true"></canvas><i id="lv" aria-hidden="true"></i><div id="ground" aria-hidden="true"><canvas id="moon"></canvas></div><canvas id="film" aria-hidden="true"></canvas>
 
 <header id="top" >
-  <a class="name" href="#home" id="name">ada mahdavi</a>
-  <p id="hi">hi! i'm ada. i design chips, and i like looking up at the moon.</p>
-  <nav aria-label="Main"><a href="#about">about</a><a href="#projects">projects</a><a href="#contact">contact</a><a href="https://github.com/AdaMahdavi">github</a><a href="https://adamahdavi.github.io/Ada_Mahdavi_Portfolio.pdf">pdf</a></nav>
+  <a class="name" href="#home" id="name">hi there, <span style="white-space:nowrap">i'm ada</span></a>
+  <p id="hi">i like building things and art.</p>
+  <nav aria-label="Main"><a href="#about">about</a><a href="#projects">projects</a><a href="#writeups">writeups</a><a href="https://adamahdavi.github.io/Ada_Mahdavi_Portfolio.pdf">resume</a><a href="https://github.com/AdaMahdavi">github</a><a href="#contact">contact</a></nav>
 </header>
 <button id="other" type="button">another sky</button>
 
@@ -164,6 +164,10 @@ main h1:focus,main h1:focus-visible{outline:none}#drift{right:auto;bottom:auto}#
   <ul><li>Designed a fully pipelined, parameterized MVM engine in SystemVerilog, manually instantiating DSP48E2 slices and chaining them through dedicated PCIN/PCOUT routing to eliminate fabric adder trees.</li><li>Resolved the accumulation data hazard by inserting pipeline bubbles that delay each operand by one cycle per cascade stage, sustaining one result per cycle.</li><li>Met post-route timing at 500 MHz for a 16×16, 16-bit configuration on a Kria KV260.</li><li>Source, architecture notes and timing reports available <a href="https://github.com/AdaMahdavi/CNN-Accelerator">here</a>.</li></ul>
   <p class="on"><a href="#projects">/projects</a><a href="#projects-logicode">Logicode →</a></p>
 </article>
+<section id="v-writeups" class="col" hidden>
+  <h1 tabindex="-1">writeups</h1>
+  <p>nothing here yet.</p>
+</section>
 <section id="v-contact" class="col" hidden>
   <h1 tabindex="-1">contact</h1>
   <p>write to me about hardware, chips, or a good crater.</p>
@@ -185,7 +189,7 @@ function show(v,focus){view=v;body.classList.toggle('home',v==='home');
  if(focus&&v!=='home')$('v-'+v).querySelector('h1').focus({preventScroll:true});
  room=true;wake()}
 // Pages sit side by side in the order of the menu; a project lies just below its list. You nudge a few pixels that way.
-const ORDER=['home','about','projects','contact'],places={};let turn=0,clicked=false,anims=[];
+const ORDER=['home','about','projects','writeups','contact'],places={};let turn=0,clicked=false,anims=[];
 addEventListener('click',e=>{if(e.target.closest('a[href^="#"]'))clicked=true},true);
 history.scrollRestoration='manual';
 const slide=(els,a,b,ms,x,y)=>Promise.all(els.map(e=>{const flat=e.id==='sky'||e.id==='stars'||e.id==='ground',p=(o,m)=>({opacity:o,transform:flat?'none':`translate(${x*m}px,${y*m}px)`});const n=e.animate([p(a,a?0:1),p(b,b?0:1)],{duration:ms,easing:a?'ease-in':'cubic-bezier(.2,.7,.3,1)',fill:'both'});anims.push(n);return n.finished.catch(()=>{})}));
