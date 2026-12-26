@@ -1,1 +1,11 @@
-# ada-mahdavi.github.io
+# ada mahdavi
+
+My personal site and engineering portfolio: https://ada-mahdavi.github.io
+
+It is one static page with no build step. `index.html` holds everything, `img` the project pictures and `fonts` the typefaces. To see it locally, run `python3 -m http.server` in this folder and open http://localhost:8000.
+
+## Credits
+
+- Moon: drawn in dots from a [Vecteezy photo](https://www.vecteezy.com/photo/75414876-close-up-view-of-the-moon-s-cratered-surface-and), used under licence.
+- Moonlight in the opening: brightness follows NASA's [Moon Phase and Libration, 2026](https://svs.gsfc.nasa.gov/5587), Scientific Visualization Studio.
+- Fonts: Space Grotesk and Space Mono, under the SIL Open Font License (`fonts/OFL.txt`).
