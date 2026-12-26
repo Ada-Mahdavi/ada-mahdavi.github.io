@@ -1,8 +1,6 @@
 # ada mahdavi
 
-My personal site and engineering portfolio: https://ada-mahdavi.github.io
-
-It is one static page with no build step. `index.html` holds everything, `img` the project pictures and `fonts` the typefaces. To see it locally, run `python3 -m http.server` in this folder and open http://localhost:8000.
+My personal site
 
 ## Credits
 
