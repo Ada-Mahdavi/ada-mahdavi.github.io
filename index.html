@@ -214,11 +214,11 @@ const tone=async t=>{const N=t.nx,M=t.ny;t.v=await read(t.t,N,M);t.rock=await re
 // deg: how many dots to one degree; turn: slope of the trail.
 const SKIES=[
  // Sagittarius and Scorpius: the bright bulge, split by the dark lane
- {name:'heart',lon:-2,lat:0,deg:2.5,turn:.98,at:[.715,.42],tall:[.66,.36]},
+ {name:'heart',low:{lon:79,lat:1,turn:-.40,deg:2.4,at:[.62,1.06]},lon:-2,lat:0,deg:2.5,turn:.98,at:[.715,.42],tall:[.66,.36]},
  // Cygnus down to Aquila: the Great Rift, two bright banks with a dark river between them
- {name:'rift',lon:52,lat:1,deg:2.3,turn:-.62,at:[.80,.36],tall:[.72,.42]},
+ {name:'rift',low:{lon:-73,lat:-1,turn:.64,deg:2.7,at:[.68,.93]},lon:52,lat:1,deg:2.3,turn:-.62,at:[.80,.36],tall:[.72,.42]},
  // Centaurus, the Southern Cross with the Coalsack, Carina and on to Vela
- {name:'cross',lon:-68,lat:0,deg:2.7,turn:.78,at:[.80,.42],tall:[.72,.42]}];
+ {name:'cross',low:{lon:21,lat:2,turn:-1.13,deg:2.5,at:[.82,.50]},lon:-68,lat:0,deg:2.7,turn:.78,at:[.80,.42],tall:[.72,.42]}];
 
 // A different sky from last time, whenever this browser remembers which one that was.
 let last_=-1;try{const v=localStorage.getItem('sky');if(v!==null)last_=+v}catch{}
@@ -265,21 +265,13 @@ function size(){const w=root.clientWidth,h=$('lv').clientHeight;if(!w||!h||(w===
  xM.fillStyle=veil(1);xM.beginPath();xM.arc(circ[0],circ[1],circ[2]-1*sc,0,7);xM.fill()}
  const b=M.b,ink=INK.map(rgb);for(let i=0;i<b.length;i+=6)dot(xM,ox+(b[i]|b[i+1]<<8)/16*sc,oy+(b[i+2]|b[i+3]<<8)/16*sc,b[i+4]/400*P,ink[b[i+5]]);MM=M;if(film.on&&!film.fresh)film.redo=true;
  lay()}
-// a smooth line through the given points
-const line=p=>{const n=p.length,d=[],m=[0];for(let i=0;i<n-1;i++)d[i]=(p[i+1][1]-p[i][1])/(p[i+1][0]-p[i][0]);m[n-1]=0;for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]>0?2*d[i-1]*d[i]/(d[i-1]+d[i]):0;
- return t=>{if(t<=p[0][0])return p[0][1];if(t>=p[n-1][0])return p[n-1][1];let i=0;while(t>p[i+1][0])i++;const h=p[i+1][0]-p[i][0],u=(t-p[i][0])/h,v=1-u;return p[i][1]*(1+2*u)*v*v+p[i+1][1]*(3-2*u)*u*u+h*u*v*(m[i]*v-m[i+1]*u)}};
 // Work out where every dot sits along the chosen trail.
-let here=null;
-function lay(){const S=SKIES[pick],n=NX*NY,tall=W/H<1,k=P*S.deg*(tall?.9:1);deg=k;LO=new Float32Array(n);LA=new Float32Array(n);
+let here=null,LO2,LA2,LOW;
+function lay(){const S=SKIES[pick],n=NX*NY,tall=W/H<1,k=P*S.deg*(tall?.9:1);deg=k;LO=new Float32Array(n);LA=new Float32Array(n);LO2=new Float32Array(n);LA2=new Float32Array(n);LOW=new Float32Array(n);
  const c=Math.cos(S.turn),q=Math.sin(S.turn),[ax,ay]=tall?S.tall:S.at,x0=ax*W,y0=ay*H;
- const R=circ[2],an=S.turn>0?S.turn:1.35,sn=Math.sin(an),cn=Math.cos(an),d=S.turn>0?((x0-circ[0])*sn-(y0-circ[1])*cn)/R:1.40,side=Math.max(1.10,Math.min(1.36,((W-circ[0])/R+1)/2)),mid=line([[an,d],[Math.max(an+.5,1.75),Math.min(d,side)],[2.45,1.33],[3.5,1.37]]);
- const flat=(x,y)=>{const X=x-x0,Y=y-y0;return[(X*c+Y*q)/k-S.lon,S.lat-(Y*c-X*q)/k]},L0=S.turn>0?flat(circ[0]+R*d*sn,circ[1]-R*d*cn)[0]:-S.lon-75;
- const bent=(x,y)=>{const X=x-circ[0],Y=circ[1]-y;let a=Math.atan2(X,Y);if(a<-.8)a+=2*Math.PI;return[L0+(a-an)*R*d/k,(Math.hypot(X,Y)-R*mid(a))/k]};
- const blend=(x,y,g)=>{if(g<=0)return flat(x,y);const b=bent(x,y);if(g>=1)return b;const f=flat(x,y);return[f[0]+(b[0]-f[0])*g,f[1]+(b[1]-f[1])*g]};
- const part=(x,y)=>S.turn>0?(y>circ[1]?1:ss(0,R*.5,(x-circ[0])*cn+(y-circ[1])*sn)):ss(H*.92,H*1.35,y);
- here={to:(x,y)=>blend(x,y,part(x,y)),
-  from:(o,l)=>{const u=(o+S.lon)*k,v=(S.lat-l)*k,x=x0+u*c-v*q,y=y0+u*q+v*c;if(part(x,y)<=0)return[x,y];const a=(o-L0)*k/(R*d)+an,r=R*mid(a)+l*k;return a<an||a>4.2?[-99,-99]:[circ[0]+r*Math.sin(a),circ[1]-r*Math.cos(a)]}};
- for(let j=0,i2=0;j<NY;j++)for(let i=0;i<NX;i++,i2++){const[o,l]=here.to((i+.5)*P,(j+.5)*P);LO[i2]=o;LA[i2]=l}
+ const B=S.low,kb=P*B.deg*(tall?.9:1),cb=Math.cos(B.turn),qb=Math.sin(B.turn),xb=B.at[0]*W,yb=circ[1]+circ[2]*B.at[1],y1=Math.max(H,circ[1]-circ[2]*.45);
+ here={low:(x,y)=>{const X=x-xb,Y=y-yb;return[(X*cb+Y*qb)/kb-B.lon,B.lat-(Y*cb-X*qb)/kb]},lowFrom:(o,l)=>{const u=(o+B.lon)*kb,v=(B.lat-l)*kb;return[xb+u*cb-v*qb,yb+u*qb+v*cb]},lon2:B.lon,share:y=>ss(y1,y1+circ[2]*.42,y),to:(x,y)=>{const X=x-x0,Y=y-y0;return[(X*c+Y*q)/k-S.lon,S.lat-(Y*c-X*q)/k]},from:(o,l)=>{const u=(o+S.lon)*k,v=(S.lat-l)*k;return[x0+u*c-v*q,y0+u*q+v*c]}};
+ for(let j=0,i2=0;j<NY;j++)for(let i=0;i<NX;i++,i2++){const[o,l]=here.to((i+.5)*P,(j+.5)*P);LO[i2]=o;LA[i2]=l;const w=here.share((j+.5)*P);LOW[i2]=w;if(w){const z=here.low((i+.5)*P,(j+.5)*P);LO2[i2]=z[0];LA2[i2]=z[1]}}
  room=true}
 const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 let boxes=[];
@@ -288,7 +280,7 @@ function clear(){room=false;calm=new Float32Array(NX*NY);dust=new Float32Array(N
 
  // Real stars, along the same trail. Each takes the place of one dot on the grid.
  stars=[];const S=SKIES[pick],taken=new Uint8Array(NX*NY),most=W*HH/6500;
- for(const[lo,la,b]of DATA.stars){if(stars.length>=most)break;const o=((lo+S.lon+540)%360)-180-S.lon,[sx,sy]=here.from(o,la),i=Math.floor(sx/P),j=Math.floor(sy/P);if(i<1||j<1||i>=NX-1||j>=NY-1)continue;
+ for(const[lo,la,b]of DATA.stars)for(const lower of[0,1]){if(stars.length>=most)break;const L=lower?here.lon2:S.lon,o=((lo+L+540)%360)-180-L,[sx,sy]=lower?here.lowFrom(o,la):here.from(o,la);if((here.share(sy)>.5)!==!!lower)continue;const i=Math.floor(sx/P),j=Math.floor(sy/P);if(i<1||j<1||i>=NX-1||j>=NY-1)continue;
   const x=(i+.5)*P,y=(j+.5)*P,k=j*NX+i;if(taken[k])continue;
   for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){const q=k+v*NX+u;if(q>=0&&q<taken.length)taken[q]=1}
   stars.push({x,y,k,b,ph:(lo*7.3+la*3.1)%6.28,sp:.5+Math.abs(lo%7)/9})}
@@ -296,7 +288,7 @@ function clear(){room=false;calm=new Float32Array(NX*NY);dust=new Float32Array(N
   // the words sit in one wide, soft clearing: the trail thins out toward them, the fine dust carries on underneath
   let near=1e9;for(const b of boxes){const e=Math.hypot(Math.max(b[0]-x,x-b[2],0),Math.max(b[1]-y,y-b[3],0));near=Math.min(near,e);q*=1-.55*Math.exp(-e*e/(reach*reach))}
   calm[j*NX+i]=home?ss(3,22,near):1;if(!home)q=.30;
-  let m=home?.30+.70*q:.05+.95*q;const off=Math.hypot(x-circ[0],y-circ[1])/circ[2],hush=home?1-(1-ss(1.0,1.13,off))*.72*ss(circ[1]-circ[2]*.35,circ[1]+circ[2]*.35,y):1;m*=hush;dust[j*NX+i]=(home?.74+.26*ss(0,reach*1.3,near):.45)*hush;
+  let m=home?.30+.70*q:.05+.95*q;dust[j*NX+i]=home?.74+.26*ss(0,reach*1.3,near):.45;
   mask[j*NX+i]=m;base[j*NX+i]=home&&Math.hypot(x-circ[0],y-circ[1])<circ[2]-P*1.5?0:1}
  for(const s of stars)mask[s.k]=0}
 // ---------- the current ----------
@@ -484,9 +476,9 @@ function clouds(){const{v,low,rock,nx,ny,st,top}=DATA.strip.sky;if(!v)return;con
   if(m>.02){
    // glow and hollows are carried together, and seen through the ripples
    let lo_=LO[k],la_=LA[k];const e=i&&i<NX-1&&j>J0&&j<J1-1,sx=e?WH[k+1]-WH[k-1]:0,sy=e?WH[k+NX]-WH[k-NX]:0,ax=DX[k]-Math.max(-3,Math.min(3,sx*3)),ay=DY[k]-Math.max(-3,Math.min(3,sy*3));
-   if(ax*ax+ay*ay>1e-4){lo_=samp(LO,i+ax,j+ay);la_=samp(LA,i+ax,j+ay)}at_(lo_,la_);const all=far(lo_,la_);
-   let g=get(v)*(1+Math.max(-.3,Math.min(.45,-(sx*.5+sy*.8)))+.10*HEAT[k]);const near_=low[q+a];
-   const hot=HEAT[k],rk=1-(1-get(rock))*(1-.18*hot*hot*(3-2*hot)),wx=i+DX[k],wy=j+DY[k];g*=1-rk;g=Math.max(Math.pow(g,.80)*1.04*m,dust[k]*fade*(1-.9*rk)*(.11+.44*all));
+   if(ax*ax+ay*ay>1e-4){lo_=samp(LO,i+ax,j+ay);la_=samp(LA,i+ax,j+ay)}let all=far(lo_,la_),val=0,rok=0,near_=0;const low_=LOW[k],up=la_>29||la_<-29;if(!up||!low_){at_(lo_,la_);val=get(v);rok=get(rock);near_=low[q+a]}if(low_){let o2=LO2[k],l2=LA2[k];if(ax*ax+ay*ay>1e-4&&LOW[k-NX]){o2=samp(LO2,i+ax,j+ay);l2=samp(LA2,i+ax,j+ay)}all=Math.max(all*(1-.5*low_),far(o2,l2)*low_);if(l2<29&&l2>-29){at_(o2,l2);const v2=get(v)*low_,r2=get(rock);if(v2*(1-r2)>val*(1-rok)){val=v2;rok=r2;near_=low[q+a]}}}
+   let g=val*(1+Math.max(-.3,Math.min(.45,-(sx*.5+sy*.8)))+.10*HEAT[k]);
+   const hot=HEAT[k],rk=1-(1-rok)*(1-.18*hot*hot*(3-2*hot)),wx=i+DX[k],wy=j+DY[k];g*=1-rk;g=Math.max(Math.pow(g,.80)*1.04*m,dust[k]*fade*(1-.9*rk)*(.11+.44*all));
    if(g>.012){const r=LUT[(j&1)*2+(i&1)][Math.min(STEPS-1,(g/1.05*(STEPS-1))|0)],s=Math.round(r/.56*(RS-1));if(s>3){let c=(.40+r*7.0+2.6*(near_*m-.32))|0;c=c<0?0:c>4?4:c;if(r<.10&&c>1)c=1;key=s+c*RS}}}
   if(key!==keys[k]){keys[k]=key;xS.drawImage(sprites,(key%RS)*pp,((key/RS)|0)*pp,pp,pp,i*pp,j*pp,pp,pp)}}}
 // Stars: a pinprick of white and the glow around it. Never a shape.
