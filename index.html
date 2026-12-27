@@ -238,6 +238,14 @@ const STEPS=256,LUT=ROLE.map(r=>Float32Array.from({length:STEPS},(_,i)=>lerp(ler
 const INK=[[74,86,122],[104,118,158],[142,152,184],[176,176,210],[206,200,232],[238,238,248]];
 // Clouds use the moon's own inks, all but its white. White is for stars.
 const HAZE=INK.slice(0,5);
+// The same five steps of light in two lavenders; each in three strengths, so a patch can come and go without an edge.
+const VIOLET=[[90,78,142],[126,106,186],[160,138,216],[186,164,234],[212,196,246]],LILAC=[[100,80,138],[138,108,183],[174,144,213],[200,173,231],[220,202,243]],
+ HUES=[HAZE];for(const F of[VIOLET,LILAC])for(const m of[.42,.72,1])HUES.push(HAZE.map((c,j)=>c.map((v,i)=>v+(F[j][i]-v)*m)));
+let HUE,hueOf='';
+function hues(){HUE=new Uint8Array(NX*NY);const o=pick*37+11,h=(i,j,z)=>{const q=Math.sin(i*127.1+j*311.7+z*74.7)*43758.5453;return q-Math.floor(q)};
+ for(let j=0,k=0;j<NY;j++)for(let i=0;i<NX;i++,k++){const x=i*P/150,y=j*P/150,wx=x+.9*lump(x*.8+o,y*.8+3),wy=y+.9*lump(x*.8+5,y*.8+o);
+  const n=.66*lump(wx*.55+o,wy*.55+7)+.34*lump(wx*1.5+3,wy*1.5+o),a=ss(0.36,0.72,n)*3,f=Math.min(3,Math.floor(a)+(h(i,j,1)<a%1?1:0));
+  HUE[k]=f?f+(h(i,j,2)<ss(.40,.62,lump(wx*.42+o+9,wy*.42+21))?3:0):0}}
 const rgb=c=>`rgb(${c})`;
 
 const cvS=$('sky'),cvT=$('stars'),cvM=$('moon'),xS=cvS.getContext('2d',{alpha:false}),xT=cvT.getContext('2d'),xM=cvM.getContext('2d');
@@ -261,8 +269,8 @@ function size(){const w=root.clientWidth,h=$('lv').clientHeight;if(!w||!h||(w===
  NX=Math.ceil(w/P);NY=Math.ceil(HH/P);const n=NX*NY,F=()=>new Float32Array(n);
  [base,mask,U,V,U2,V2,PR,DV,DX,DY,DX2,DY2,HEAT,HEAT2,WH,WV]=Array.from({length:16},F);keys=new Int16Array(n).fill(-1);
  // one little picture per dot size and shade
- const a=document.createElement('canvas');a.width=pp*RS;a.height=pp*HAZE.length;const x=a.getContext('2d');x.fillStyle=NIGHT;x.fillRect(0,0,a.width,a.height);
- HAZE.forEach((c,j)=>{for(let i=1;i<RS;i++)dot(x,(i+.5)*pp,(j+.5)*pp,Math.min(i/(RS-1)*.56,.485)*pp,rgb(c))});sprites=a;
+ const a=document.createElement('canvas');a.width=pp*RS;a.height=pp*HAZE.length*HUES.length;const x=a.getContext('2d');x.fillStyle=NIGHT;x.fillRect(0,0,a.width,a.height);
+ HUES.flat().forEach((c,j)=>{for(let i=1;i<RS;i++)dot(x,(i+.5)*pp,(j+.5)*pp,Math.min(i/(RS-1)*.56,.485)*pp,rgb(c.map(Math.round)))});sprites=a;
  xS.fillStyle=NIGHT;xS.fillRect(0,0,cvS.width,cvS.height);
  xM.setTransform(dpr,0,0,dpr,0,0);xM.clearRect(0,0,w,mh);
  // its dark body hides the sky behind it, and lets go of it again toward the foot
@@ -505,7 +513,7 @@ function drift(dt){spin.a=Math.min(1,spin.a+dt/2.6);const e=ss(0,1,spin.a),w=Mat
 // ---------- drawing: only dots that changed are redrawn ----------
 let mx=1;
 const far=(lo,la)=>{const{v,nx,ny}=DATA.wide;let x=((lo+180)/360*nx-.5)%nx;if(x<0)x+=nx;let y=(90-la)/180*ny-.5;y=y<0?0:y>ny-1.01?ny-1.01:y;const a=x|0,b=y|0,p=x-a,q=y-b,c=(a+1)%nx,k=b*nx;return(v[k+a]*(1-p)+v[k+c]*p)*(1-q)+(v[k+nx+a]*(1-p)+v[k+nx+c]*p)*q};
-function clouds(){const{v,low,rock,nx,ny,st,top}=DATA.strip.sky;if(!v)return;const o0=540/st-.5,Y1=ny-1.001,ca=Math.cos(SKIES[pick].turn)*P/deg,sa=Math.sin(SKIES[pick].turn)*P/deg;
+function clouds(){{const w=pick+' '+NX+' '+NY;if(hueOf!==w){hueOf=w;hues()}}const{v,low,rock,nx,ny,st,top}=DATA.strip.sky;if(!v)return;const o0=540/st-.5,Y1=ny-1.001,ca=Math.cos(SKIES[pick].turn)*P/deg,sa=Math.sin(SKIES[pick].turn)*P/deg;
  let q,a,a1,fx,fy;const at_=(lo,la)=>{let x=(o0+lo/st)%nx;if(x<0)x+=nx;let y=(top-la)/st-.5;y=y<0?0:y>Y1?Y1:y;a=x|0;const b=y|0;fx=x-a;fy=y-b;a1=(a+1)%nx;q=b*nx},get=A=>(A[q+a]*(1-fx)+A[q+a1]*fx)*(1-fy)+(A[q+nx+a]*(1-fx)+A[q+nx+a1]*fx)*fy;
  for(let j=J0,k=J0*NX;j<J1;j++)for(let i=0;i<NX;i++,k++){let key=0;const m=mask[k]*fade;
   if(m>.02){
@@ -515,8 +523,8 @@ function clouds(){const{v,low,rock,nx,ny,st,top}=DATA.strip.sky;if(!v)return;con
    let g=val*(1+Math.max(-.3,Math.min(.45,-(sx*.5+sy*.8)))+.10*HEAT[k]);
    const hot=HEAT[k],rk=1-(1-rok)*(1-.18*hot*hot*(3-2*hot)),wx=i+DX[k],wy=j+DY[k];g*=1-rk;g=Math.pow(g,.80)*1.04*m;if(g>.012&&g<.62){const c=off?samp(VEIL,i+ax,j+ay):VEIL[k];g*=c+(1-c)*ss(.36,.62,g)}
    const b=(off?samp(BG,i+ax,j+ay):BG[k])*dust[k]*(.55+.45*m)*fade*(1-.9*rk*(1-LOW[k]))*(1+LOW[k]*(Math.max(-.3,Math.min(.45,-(sx*.5+sy*.8)))+.10*HEAT[k]));if(b>g)g=b;
-   {let q=k;if(off){const x=i+ax+.5|0,y=j+ay+.5|0;q=(y<0?0:y>=NY?NY-1:y)*NX+(x<0?0:x>=NX?NX-1:x)}const n=DUST[q]*.45;if(n>near_)near_=n}
-   if(g>.012){const r=LUT[(j&1)*2+(i&1)][Math.min(STEPS-1,(g/1.05*(STEPS-1))|0)],s=Math.round(r/.56*(RS-1));if(s>3){let c=(.40+r*7.0+2.6*(near_*m-.32))|0;c=c<0?0:c>4?4:c;if(r<.10&&c>1)c=1;key=s+c*RS}}}
+   let hq=k;{let q=k;if(off){const x=i+ax+.5|0,y=j+ay+.5|0;q=(y<0?0:y>=NY?NY-1:y)*NX+(x<0?0:x>=NX?NX-1:x)}hq=q;const n=DUST[q]*.45;if(n>near_)near_=n}
+   if(g>.012){const r=LUT[(j&1)*2+(i&1)][Math.min(STEPS-1,(g/1.05*(STEPS-1))|0)],s=Math.round(r/.56*(RS-1));if(s>3){let c=(.40+r*7.0+2.6*(near_*m-.32))|0;c=c<0?0:c>4?4:c;if(r<.10&&c>1)c=1;key=s+(c+5*HUE[hq])*RS}}}
   if(key!==keys[k]){keys[k]=key;xS.drawImage(sprites,(key%RS)*pp,((key/RS)|0)*pp,pp,pp,i*pp,j*pp,pp,pp)}}}
 // Stars: a pinprick of white and the glow around it. Never a shape.
 let glint=null,gs=0,calm=null,dust=null; // calm: how much light the words allow at each spot
