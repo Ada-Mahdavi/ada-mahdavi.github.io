@@ -28,7 +28,7 @@ p{margin:1rem 0;font-size:1.125rem;text-wrap:pretty}
 .art{position:absolute;inset:0;width:100%;z-index:-1;display:block;pointer-events:none}
 #ground{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}#moon{position:absolute;left:0;top:0;width:100%;display:block}
 #lv{position:fixed;top:0;left:0;width:0;height:100lvh;visibility:hidden}
-body:not(.home) :is(.art,#ground,#other){display:none}#sheet{position:fixed;left:0;top:0;width:100%;height:100lvh;z-index:-1;pointer-events:none}.home #sheet{display:none}
+body:not(.home) :is(.art,#ground,#other){display:none}#sheet{position:fixed;left:0;top:0;width:100%;height:100lvh;z-index:-1;pointer-events:none;opacity:.5}.home #sheet{display:none}
 #spell{position:absolute;pointer-events:none}
 /* top */
 #name{font-family:var(--mono);letter-spacing:-.02em;font-variant-ligatures:none;color:var(--moon);line-height:1.375;display:inline-block}
@@ -572,7 +572,7 @@ function sheet(){const page=kind(view),list=view==='projects',tall=list?Math.max
  if(gs!==dpr)lamp();const G=glint.width/2;let n=0;const most=W*H/7000;xH.globalCompositeOperation='lighter';
  for(const[lo,la,b]of DATA.stars){if(n>=most)break;const z=put(lo,la);if(!z||z[0]<0||z[1]<0||z[0]>W||z[1]>H)continue;n++;const x=((z[0]/P|0)+.5)*pp,y=((z[1]/P|0)+.5)*pp,l=calmAt(z[0],z[1])*(.35+.65*b);xH.globalAlpha=Math.min(1,l*.75);xH.drawImage(glint,x-G,y-G);xH.globalAlpha=Math.min(1,l*1.1);dot(xH,x,y,(.075+.10*b)*pp,'#e6e2fb')}
  xH.globalAlpha=1;xH.globalCompositeOperation='source-over';
- if(!still.matches)cvH.animate([{opacity:0},{opacity:1}],{duration:first?600:420,easing:'ease-out'})}
+ if(!still.matches)cvH.animate([{opacity:0},{opacity:.5}],{duration:first?600:420,easing:'ease-out'})}
 let seen=0,slow=16,was=0,tick=0; // on a slow machine the stars are redrawn every other frame
 function frame(now){raf=0;if(!ready)return;size();if(!W)return;const quiet=still.matches,dt=Math.min((now-last)/1000||.016,.033);last=now;
  span();
