@@ -544,19 +544,19 @@ function twinkle(){if(gs!==dpr)lamp();xT.setTransform(1,0,0,1,0,0);xT.clearRect(
 // k: pixels to a degree; turn: how the sheet lies.
 const SHEETS={
  about:[-207,-17,19,.30],     // Orion and its clouds
- projects:[-120,20,17,-.42],  // Cepheus and the dust toward the Pole Star
+ projects:[-120,20,17,1.2],  // Cepheus and the dust toward the Pole Star
  writeups:[-166,-19,18,.12],  // Taurus and the Pleiades
  contact:[4,17,18,-.20]};     // Ophiuchus and Scorpius
-const cvH=$('sheet'),xH=cvH.getContext('2d',{alpha:false});let sheetOf='';
-function sheet(){const page=kind(view),id=view+W+' '+H+' '+dpr;if(id===sheetOf||!DATA.dust.v)return;const first=sheetOf==='';sheetOf=id;
- const Z=SHEETS[page]||SHEETS.about,R=Math.PI/180,D=DATA.dust,nx=Math.ceil(W/P),ny=Math.ceil(H/P),small=W<700,k=Z[2]*(small?.72:Math.max(.85,Math.min(1.35,W/1500))),f=k*2/R,c=Math.cos(Z[3]),q=Math.sin(Z[3]),cx=W*.5,cy=H*.52,
+const cvH=$('sheet'),xH=cvH.getContext('2d',{alpha:false});let sheetOf='';const H_=()=>H;
+function sheet(){const page=kind(view),list=view==='projects',tall=list?Math.max(H_(),Math.ceil(document.querySelector('main').getBoundingClientRect().bottom+scrollY)):H_(),id=view+W+' '+tall+' '+dpr;if(id===sheetOf||!DATA.dust.v)return;const first=sheetOf==='';sheetOf=id;
+ {cvH.style.position=list?'absolute':'';cvH.style.height=list?tall+'px':''}const H=tall,Z=SHEETS[page]||SHEETS.about,R=Math.PI/180,D=DATA.dust,nx=Math.ceil(W/P),ny=Math.ceil(H/P),small=W<700,k=Z[2]*(small?.72:Math.max(.85,Math.min(1.35,W/1500))),f=k*2/R,c=Math.cos(Z[3]),q=Math.sin(Z[3]),cx=W*.5,cy=H*.52,
   vec=(o,l)=>[Math.cos(l*R)*Math.cos(o*R),Math.cos(l*R)*Math.sin(o*R),Math.sin(l*R)],C=vec(Z[0],Z[1]),E=[-Math.sin(Z[0]*R),Math.cos(Z[0]*R),0],N=[C[1]*E[2]-C[2]*E[1],C[2]*E[0]-C[0]*E[2],C[0]*E[1]-C[1]*E[0]],
   put=(o,l)=>{const d=vec(o,l),z=1+d[0]*C[0]+d[1]*C[1]+d[2]*C[2];if(z<.5)return null;const u=(d[0]*E[0]+d[1]*E[1])/z*f,v=-(d[0]*N[0]+d[1]*N[1]+d[2]*N[2])/z*f;return[cx+u*c-v*q,cy+u*q+v*c]};
  // the column of text, and the bar with the menu
- const half=Math.min(W/2,page==='projects'&&view==='projects'?W*.5:400),el=$('v-'+view),long=el.getBoundingClientRect().bottom+scrollY>H*.92,
+ const half=Math.min(W/2,400),el=$('v-'+view),long=!list&&el.getBoundingClientRect().bottom+scrollY>H*.92,
   // a page that fits the window keeps quiet only around its own words; on one that scrolls, words pass everywhere along the column
-  B=long?[[W/2-half,-1e4,W/2+half,1e4]]:[...el.querySelectorAll('h1,h2,p,li,button,a')].map(e=>{const g=document.createRange();g.selectNodeContents(e);const b=g.getBoundingClientRect();return[b.left,b.top,b.right,b.bottom]}),reach=small?70:210,
-  calmAt=(x,y)=>{let e=1e9;for(const b of B)e=Math.min(e,Math.hypot(Math.max(b[0]-x,x-b[2],0),Math.max(b[1]-y,y-b[3],0)));return(.09+.91*ss(-6,reach,e))*(.35+.65*ss(50,190,y))};
+  B=long?[[W/2-half,-1e4,W/2+half,1e4]]:[...el.querySelectorAll(list?'h1,.grid b,.grid span,.grid h2':'h1,h2,p,li,button,a')].map(e=>{const g=document.createRange();g.selectNodeContents(e);const b=g.getBoundingClientRect();return[b.left,b.top+scrollY,b.right,b.bottom+scrollY]}),reach=list?75:small?70:210,
+  calmAt=(x,y)=>{let e=1e9;for(const b of B)e=Math.min(e,Math.hypot(Math.max(b[0]-x,x-b[2],0),Math.max(b[1]-y,y-b[3],0)));return(.09+.91*ss(-6,reach,e))*(.35+.65*(list?ss(62,120,y):ss(50,190,y)))};
  cvH.width=Math.round(W*dpr);cvH.height=Math.round(H*dpr);xH.fillStyle=NIGHT;xH.fillRect(0,0,cvH.width,cvH.height);
  const h=(i,j,z)=>{const s=Math.sin(i*127.1+j*311.7+z*74.7)*43758.5453;return s-Math.floor(s)},o=(Z[2]*7+Z[0])%50+60;
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=(i+.5)*P,y=(j+.5)*P,X=x-cx,Y=y-cy,u=(X*c+Y*q)/f,v=(X*q-Y*c)/f,g2=u*u+v*v,d=[0,1,2].map(t=>(C[t]*(1-g2)+2*(E[t]*u+N[t]*v))/(1+g2));
