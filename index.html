@@ -79,7 +79,7 @@ main h1:focus,main h1:focus-visible{outline:none}#drift{right:auto;bottom:auto}#
 .boot body>*{visibility:hidden}
 .boot #top{visibility:visible}
 @keyframes up{from{opacity:0}}
-.open :is(#name,#hi,nav){animation:up .5s ease-out both}.open #hi{animation:none;opacity:0}.open nav{animation-delay:.18s}
+.open :is(#name,#hi,nav){animation:up .5s 1.2s ease-out both}.open #hi{animation:none;opacity:0}.open nav{animation-delay:.18s}
 @media(max-width:1080px){body:not(.home) #top,main{padding-inline:1.5rem}body:not(.home) nav{column-gap:1.5rem}}
 @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){body:not(.home) #top{height:auto;flex-wrap:wrap;gap:0 1.5rem;padding-block:1.1rem .4rem}body:not(.home) nav{column-gap:1.1rem;font-size:1.2rem}nav a{padding-block:.35rem}.home nav{font-size:1.4rem;column-gap:1.15rem}}
@@ -461,13 +461,72 @@ function draw(t){const S=film.s,{N,L,star,SL,r,moon,near}=S;FILM.run(S,t);
  else{const D=plain.im.data;for(let k=0;k<N;k++)D[k*4+3]=255*(1-(moon[k]?L[k]:L[k]*S.R[k]*S.R[k]))+.5;for(let i=0;i<stars.length;i++){const s=stars[i],k=(s.y/P|0)*S.nx+(s.x/P|0);if(k<N)D[k*4+3]=Math.min(D[k*4+3],255*(1-SL[i]))};plain.x.putImageData(plain.im,0,0);plain.c.style.opacity=sm(0,1.5,t)*(1-sm(HOLD+.6,HOLD+1.8,t))*(film.skip<0?1:1-sm(0,.45,film.skip))}
  for(const w of S.words){let a='',all=1,m0=0;for(let i=0;i<w.n;i++)m0+=L[w.from+i]/w.n; // a line of words is lit mostly as one, so no letter is left behind
   for(let i=0;i<w.n;i++){const l=mix(m0,L[w.from+i],.4);all=Math.min(all,l);a+=`,rgba(0,0,0,${l.toFixed(3)}) ${(i/(w.n-1)*100).toFixed(1)}%`}const m=all>.997?'none':`linear-gradient(90deg${a})`;if(w.m!==m){w.m=m;w.el.style.maskImage=m}}}
+
+// ---------- the words ----------
+// Where each word of an element stands: [left,top,width,height] and the text itself.
+const stand=el=>{const o=[],w=document.createTreeWalker(el,4),g=document.createRange();for(let n;n=w.nextNode();)for(const m of n.data.matchAll(/\S+/g)){g.setStart(n,m.index);g.setEnd(n,m.index+m[0].length);const r=g.getClientRects()[0];if(r)o.push({n,s:m[0],x:r.left,y:r.top+scrollY,w:r.width,h:r.height})}return o};
+// Letters as dots. The type is drawn once out of sight and read off on a grid that nests in the page's own (four dots to one). A dot starts
+// round; as it grows it takes on the edge of the letter, so once every dot has closed up what stands there is the type itself, and
+// the page's own text takes over.
+const say={begin(){this.end();const top=$('top').getBoundingClientRect(),w=cvS.width,h=Math.min(cvS.height,Math.ceil((top.bottom+scrollY+30)*dpr)),c=this.c=document.createElement('canvas');c.width=w;c.height=h;c.setAttribute('aria-hidden','true');c.style.cssText=`position:absolute;left:0;top:0;width:${w/dpr}px;height:${h/dpr}px;pointer-events:none;font-feature-settings:"ss01","ss02","ss03","ss04","ss05"`;body.append(c);
+  const x=this.x=c.getContext('2d'),r=rnd(),nav=document.querySelector('nav'),slash=getComputedStyle(nav.querySelector('a'),'::before').color.match(/\d+/g).map(Number);this.set=[];
+  for(const[el,part]of[[$('name'),0],[nav,1],[$('hi'),2]]){if(part<2&&getComputedStyle(el).opacity>.02)continue; // the picture was so late that these came up without it
+   const q=pp/this.sub[part];x.clearRect(0,0,w,h);const word=stand(el);let x0=1e9,x1=0,y0=1e9,y1=0;
+   for(const m of word){const s=getComputedStyle(m.n.parentNode);const f=z=>x.font=`${s.fontWeight} ${parseFloat(s.fontSize)*z}px ${s.fontFamily}`;f(1);const up=Math.round(x.measureText('x').fontBoundingBoxAscent);f(dpr);if('letterSpacing'in x)x.letterSpacing=(parseFloat(s.letterSpacing)||0)*dpr+'px';x.fillStyle='#fff';const b=Math.floor((m.y+up)*dpr+(dpr===1?.5:.02));x.fillText(m.s,m.x*dpr,b);
+    if(part===1){const l=x.measureText('/').width;x.fillText('/',m.x*dpr-l,b);m.x-=l/dpr;m.w+=l/dpr;m.k=l}
+    x0=Math.min(x0,m.x);x1=Math.max(x1,m.x+m.w);y0=Math.min(y0,m.y);y1=Math.max(y1,m.y+m.h)}
+   x0=Math.max(0,Math.floor((x0*dpr-6)/pp)*pp);y0=Math.max(0,Math.floor(y0*dpr/pp)*pp);const bw=Math.min(w-x0,Math.ceil(x1*dpr-x0+pp)),bh=Math.min(h-y0,Math.ceil(y1*dpr-y0+pp)),A=x.getImageData(x0,y0,bw,bh).data,G=new Uint8Array(bw*bh);for(let i=0;i<G.length;i++)G[i]=A[i*4+3];
+   // the order of reading: along each line, line after line
+   const row=[...new Set(word.map(m=>Math.round(m.y)))],at=(X,Y)=>{let l=0;row.forEach((y,i)=>{if((Y+y0)/dpr>=y-2)l=i});return(l+X/bw)/row.length};
+   // how much letter there is in a square of side z
+   const ink=(i,j,z)=>{let s=0,n=0;for(let v=Math.round(j*z);v<Math.round((j+1)*z);v++)for(let u=Math.round(i*z);u<Math.round((i+1)*z);u++){n++;if(u<bw&&v<bh)s+=G[v*bw+u]}return s/n/255},D=[];
+   for(let j=0;(j+1)*q<=bh;j++)for(let i=0;(i+1)*q<=bw;i++){const s=ink(i,j,q);if(s>.05){const x_=(i+.5)*q,y_=(j+.5)*q,d={i,j,x:x_,y:y_,c:Math.sqrt(s),h:r(),u:at(x_,y_),k:0};if(part===1)for(const m of word)if(x_+x0>m.x*dpr-2&&x_+x0<m.x*dpr+m.k&&y_+y0>m.y*dpr&&y_+y0<(m.y+m.h)*dpr)d.k=slash;D.push(d)}}
+   const S={el,part,q,x0,y0,bw,bh,G,D,im:x.createImageData(bw,bh),ink:part?[188,198,222]:[223,229,245]};this.more(S,ink,r,at);this.set.push(S)}
+  x.clearRect(0,0,w,h)},
+ // one dot. L: its light (little light is bluer), e: how far it keeps to the edge of the letter
+ put(S,X,Y,R,L,e,I){if(R<=0||L<=0)return;const{G,bw,bh}=S,O=S.im.data,u0=Math.max(0,Math.floor(X-R-.5)),u1=Math.min(bw-1,Math.ceil(X+R)),v0=Math.max(0,Math.floor(Y-R-.5)),v1=Math.min(bh-1,Math.ceil(Y+R)),cr=I[0]*mix(.60,1,L),cg=I[1]*mix(.68,1,L),cb=I[2],al=255*L*S.ghost;
+  for(let v=v0;v<=v1;v++)for(let u=u0;u<=u1;u++){const f=clamp(R+.5-Math.hypot(u+.5-X,v+.5-Y));if(!f)continue;const p=v*bw+u,A=f*al*(1-e+e*G[p]/255);if(A>O[p*4+3]){O[p*4]=cr;O[p*4+1]=cg;O[p*4+2]=cb;O[p*4+3]=A}}},
+ at(t,k){if(!this.c)return;for(const S of this.set){const[a,b]=this.span[S.part];if(S.done)continue;
+   S.ghost=1-Math.max(sm(b-.16,b+.08,t),sm(.5,1,k));S.el.style.animation='none';S.el.style.opacity=Math.max(sm(b-.28,b-.08,t),k).toFixed(3);
+   if(t<a)continue;if(S.ghost<=0){this.x.clearRect(S.x0,S.y0,S.bw,S.bh);S.done=true;continue}
+   S.im.data.fill(0);this.dots(S,t,k);this.x.putImageData(S.im,S.x0,S.y0)}},
+ end(){if(this.c)this.c.remove();this.c=null;for(const e of[$('hi'),$('name'),document.querySelector('nav')])e.removeAttribute('style')},
+ sub:[4,4,4],span:[[0,1.74],[0,1.86],[1.3,3.34]],
+ // Stardust drifts together and becomes the words. Specks appear around each line, move slowly to where a letter needs them, swell into
+ // one big dot and divide into type. What stands there is dim and blue until the moonlight reaches it.
+ more(S,ink){const q=S.q,p=S.part,one={},two={};S.fly=[];
+  const dust=(o,n)=>{const g=r_(),far=pp*(p?2+7*g:2.5+11*g),w=r_()*6.283;o.sx=o.x+Math.cos(w)*far*(p===2?1.5:1.15);o.sy=o.y+Math.sin(w)*far*(p===2?.55:p?.7:.9);o.sr=pp*(.09+.10*r_()*r_());o.sl=.42+.38*r_();if(r_()<n)S.fly.push(o)};
+  const r_=rnd();for(const d of S.D){const i=d.i>>1,j=d.j>>1,I=i>>1,J=j>>1,a=I+','+J,b=i+','+j;
+   if(!one[a]){one[a]={x:(I+.5)*q*4,y:(J+.5)*q*4,r:q*3*Math.pow(ink(I,J,q*4),.72),h:d.h,u:d.u,first:d};if(!p)dust(one[a],1)}
+   if(!two[b]){two[b]={x:(i+.5)*q*2,y:(j+.5)*q*2,r:q*1.1*Math.sqrt(ink(i,j,q*2)),h:r_(),u:d.u,first:d};if(p)dust(two[b],p===2?.42:.5)}d.a=one[a];d.b=two[b]}},
+ // when a speck appears, how long it drifts, how long it takes to turn into type
+ beat:[[.02,.42,.64,.62],[.10,.48,.62,.62],[1.34,.68,.60,.62]],
+ tone(S,t,k){const up=(a,b)=>Math.max(k,sm(a,b,t)),m=(a,b,q)=>a.map((c,i)=>mix(c,b[i],q)),css=c=>`rgb(${c.map(Math.round)})`,p=S.part;
+  if(!p){S.ink=m([142,154,196],[223,229,245],up(1.25,2.65));S.el.style.color=css(S.ink)}
+  else if(p===1){S.ink=m([126,139,182],[188,198,222],up(1.35,2.6));S.slash=m([80,96,146],[143,163,209],up(1.35,2.6));S.el.style.setProperty('--mid',css(S.slash));for(const a of S.el.querySelectorAll('a')){a.style.transition='none';a.style.color=css(S.ink)}}},
+ dots(S,t,k){const p=S.part,[A,B,V,D]=this.beat[p],w=p===2?.72:.3;
+  const lit=p<2?0:u=>{const q=Math.max(k,sm(0,.62,t-2.12-.42*u));return[mix(126,188,q),mix(139,198,q),mix(184,222,q)]};
+  for(const d of S.D){const o=p?d.b:d.a,z=Math.max(k,clamp((t-A-B*(w*o.u+(1-w)*o.h)-V)/D));if(!z)continue;const s1=p?1:sm(.24,.60,z),s2=p?sm(.14,.62,z):sm(.44,.86,z);if(!s1&&d.a.first!==d||s1>=1&&!s2&&d.b.first!==d)continue;
+   const g=sm(0,.34,z),R0=mix(o.sr,o.r,g),L0=mix(o.sl+.2,.86,g);
+   this.put(S,mix(mix(d.a.x,d.b.x,s1),d.x,s2),mix(mix(d.a.y,d.b.y,s1),d.y,s2),mix(p?R0*.86:mix(R0,d.b.r,s1),S.q*(.3+.5*d.c)+.3,s2),mix(L0,1,sm(.34,.95,z)),p?sm(.08,.55,z):sm(.42,.84,z),d.k?S.slash:lit?lit(o.u):S.ink)}},
+ // the specks on their way
+ specks(S,t,k){const x=this.x,p=S.part,[A,B,V]=this.beat[p],w=p===2?.72:.3,W_=this.c.width;x.fillStyle=`rgb(${p===2?'150,164,206':S.ink.map(c=>Math.round(mix(c,206,.35)))})`;
+  for(const o of S.fly){const a=t-A-B*(w*o.u+(1-w)*o.h);if(a<=0||a>=V)continue;const e=sm(0,1,a/V),X=S.x0+mix(o.sx,o.x,e),Y=S.y0+mix(o.sy,o.y,e);if(X<1||X>W_-1||Y<1)continue;x.globalAlpha=o.sl*sm(0,.26,a)*(1-k);x.beginPath();x.arc(X,Y,o.sr,0,6.284);x.fill()}x.globalAlpha=1},
+ at(t,k){if(!this.c)return;this.x.clearRect(0,0,this.c.width,this.c.height);const live=[];
+  for(const S of this.set){const[a,b]=this.span[S.part];this.tone(S,t,k);if(S.done)continue;
+   S.ghost=1-Math.max(sm(b-.16,b+.08,t),sm(.5,1,k));S.el.style.animation='none';S.el.style.opacity=Math.max(sm(b-.28,b-.08,t),k).toFixed(3);
+   if(t<a)continue;if(S.ghost<=0){S.done=true;continue}S.im.data.fill(0);this.dots(S,t,k);this.x.putImageData(S.im,S.x0,S.y0);live.push(S)}
+  for(const S of live)this.specks(S,t,k)},
+ end(){if(this.c)this.c.remove();this.c=null;for(const e of[$('hi'),$('name'),document.querySelector('nav'),...document.querySelectorAll('nav a')])e.removeAttribute('style')}};
+// Whatever goes wrong, the words are there.
+const tell=(t,k)=>{try{say.at(t,k)}catch(e){hush()}},hush=()=>{try{say.end()}catch(e){}say.at=()=>{};root.classList.remove('open')};addEventListener('error',()=>{if(film.on){root.classList.remove('boot');hush()}});
 function play(){film.on=true;film.skip=-1;film.t=0;film.fresh=true;scrollTo(0,0);room=true;wake()}
-function over(){film.on=false;$('hi').style.opacity=$('hi').style.transform='';cvF.style.display='none';for(const w of film.s?film.s.words:[])w.el.style.maskImage='';if(plain)plain.c.remove();film.s=buf=plain=null;root.classList.remove('boot','open');const x=gl&&gl.getExtension('WEBGL_lose_context');gl=null;x&&x.loseContext();cvF.remove()}
+function over(){film.on=false;hush();cvF.style.display='none';for(const w of film.s?film.s.words:[])w.el.style.maskImage='';if(plain)plain.c.remove();film.s=buf=plain=null;root.classList.remove('boot','open');const x=gl&&gl.getExtension('WEBGL_lose_context');gl=null;x&&x.loseContext();cvF.remove()}
 function skip(){if(film.on&&!film.fresh&&film.skip<0)film.skip=0}
 // One frame. The sky's own breeze waits until the film is over, so nothing else is being worked on.
-function reel(dt){if(film.fresh||film.redo){if(film.redo){film.redo=false;if(plain)plain.c.remove();for(const w of film.s?film.s.words:[])w.el.style.maskImage=''}else{film.n=0;film.gaps=[];time=0}film.fresh=false;DX.fill(0);DY.fill(0);U.fill(0);V.fill(0);HEAT.fill(0);clouds();twinkle();film.s=scene();try{begin()}catch(e){ease()}draw(film.t);root.classList.remove('boot');return}
+function reel(dt){if(film.fresh||film.redo){if(film.redo){film.redo=false;if(plain)plain.c.remove();for(const w of film.s?film.s.words:[])w.el.style.maskImage=''}else{film.n=0;film.gaps=[];time=0}film.fresh=false;DX.fill(0);DY.fill(0);U.fill(0);V.fill(0);HEAT.fill(0);clouds();twinkle();film.s=scene();try{begin()}catch(e){ease()}draw(film.t);root.classList.add('open');try{say.begin()}catch(e){hush()}tell(film.t,0);root.classList.remove('boot');return}
  film.t+=dt;film.n++;{const n=performance.now();if(film.n>3&&film.n<12)film.gaps.push(n-film.mark);film.mark=n}
- if(gl&&film.n===12&&film.gaps.sort((a,b)=>a-b)[4]>21&&!window.__gl)ease();if(film.skip>=0)film.skip+=dt;if(film.t>=FILM.dur||film.skip>.5){over();return}draw(film.t);{const h=$('hi').style,q=Math.max(ss(2.3,3.1,film.t),film.skip>=0?ss(0,.45,film.skip):0);h.opacity=q;h.transform=q<1?`translateY(${(6*(1-q)).toFixed(2)}px)`:''}}
+ if(gl&&film.n===12&&film.gaps.sort((a,b)=>a-b)[4]>21&&!window.__gl)ease();if(film.skip>=0)film.skip+=dt;if(film.t>=FILM.dur||film.skip>.5){over();return}draw(film.t);tell(film.t,film.skip>=0?sm(0,.38,film.skip):0)}
 // any touch, click, key or scroll goes to the end
 for(const e of['pointerdown','touchmove'])addEventListener(e,skip,{passive:true});addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>=8)skip()},{passive:true});addEventListener('keydown',e=>{if(!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!/^(Meta|Control|Alt|Shift|CapsLock|F\d+)$/.test(e.key))skip()});addEventListener('scroll',()=>{if(scrollY>2)skip();if(film.on&&!film.fresh&&scrollY>H*.06){over();wake()}},{passive:true});
 // ---------- the turning ----------
