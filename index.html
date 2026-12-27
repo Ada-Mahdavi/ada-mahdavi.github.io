@@ -67,6 +67,7 @@ h1 i{font-style:normal;color:#2c3449}
 :is(.work p:not(.on),.work li,.note) a{font-weight:500;text-decoration:underline var(--dim) 2px;text-underline-offset:.2em;transition:text-decoration-color .2s}
 :is(.work p:not(.on),.work li,.note) a:hover{text-decoration-color:var(--txt)}
 .on{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 2rem;margin-top:3.5rem;font-family:var(--mono)}.on a:hover{color:var(--lav)}
+.reach{list-style:none;margin:2.2rem 0 0;padding:0;font:1.25rem/1.75 var(--mono)}.reach li{display:flex;flex-wrap:wrap;align-items:center;column-gap:1.4rem;min-height:3.2rem}.reach span{color:var(--gray);width:6.2rem}.reach b{font-weight:400}.reach a:hover{color:var(--lav);text-decoration:underline 2px;text-underline-offset:.2em}.reach button{font:.9rem var(--mono);color:var(--gray);background:none;border:0;min-height:44px;padding:0 .5rem;cursor:pointer;transition:color .2s}.reach button:hover{color:var(--lav)}@media(max-width:600px){.reach{font-size:1.1rem}.reach li{margin-bottom:.8rem}.reach span{width:100%;font-size:.95rem;line-height:1.2}}
 .links{list-style:none;margin:0;padding:0;font:1.25rem/1.75 var(--mono)}.links li{margin:.35rem 0}.links a:hover{text-decoration:underline 2px;text-underline-offset:.2em}
 .links i,.tech i{font-style:normal;color:var(--gray)}.links i{display:inline-block;font-size:.8em;transition:transform .2s}.links a:hover i{transform:translate(.2em,-.2em)}
 .tech{font-family:var(--mono);margin:.5rem 0}
@@ -172,9 +173,12 @@ main h1:focus,main h1:focus-visible{outline:none}#drift{right:auto;bottom:auto}#
 </section>
 <section id="v-contact" class="col" hidden>
   <h1 tabindex="-1">contact</h1>
-  <p>write to me about hardware, chips, or a good crater.</p>
-  <a class="mail" href="mailto:a8mahdav@uwaterloo.ca" id="mail">a8mahdav@uwaterloo.ca</a><br>
-  <button id="copy" type="button">copy address</button>
+  <p>Usually responsive over these links!</p>
+  <ul class="reach">
+    <li><span>email</span><a href="mailto:a8mahdav@uwaterloo.ca">a8mahdav@uwaterloo.ca</a><button type="button" data-copy="a8mahdav@uwaterloo.ca" aria-label="copy email address">copy</button></li>
+    <li><span>linkedin</span><a href="https://www.linkedin.com/in/ada-mahdavi/">/in/ada-mahdavi</a></li>
+    <li><span>discord</span><b>ayuyu_wrd</b><button type="button" data-copy="ayuyu_wrd" aria-label="copy discord username">copy</button></li>
+  </ul>
 </section>
 </main>
 
@@ -202,7 +206,7 @@ addEventListener('hashchange',async()=>{const v=parse(),fresh=clicked;clicked=fa
  await slide(els,1,0,110,-dx,-dy);if(me!==turn)return;
  show(v,true);scrollTo(0,y1);const old=anims;anims=[];const done=slide(els,0,1,190,dx,dy);old.forEach(a=>a.cancel());
  await done;if(me===turn){anims.forEach(a=>a.cancel());anims=[]}});
-$('copy').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText($('mail').textContent);b.textContent='copied'}catch{b.textContent='select the address to copy it'}setTimeout(()=>b.textContent='copy address',2000)};
+for(const b of document.querySelectorAll('[data-copy]'))b.onclick=async()=>{let t='copied';try{await navigator.clipboard.writeText(b.dataset.copy)}catch{t='select it to copy';getSelection().selectAllChildren(b.previousElementSibling)}b.textContent=t;clearTimeout(b.t);b.t=setTimeout(()=>b.textContent='copy',2000)};
 
 // ---------- data: every moon dot, and one long strip of the real Milky Way ----------
 const DATA=JSON.parse($('data').textContent),NIGHT='#0b0e17';
