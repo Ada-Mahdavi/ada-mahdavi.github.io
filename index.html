@@ -28,7 +28,7 @@ p{margin:1rem 0;font-size:1.125rem;text-wrap:pretty}
 .art{position:absolute;inset:0;width:100%;z-index:-1;display:block;pointer-events:none}
 #ground{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}#moon{position:absolute;left:0;top:0;width:100%;display:block}
 #lv{position:fixed;top:0;left:0;width:0;height:100lvh;visibility:hidden}
-body:not(.home) :is(.art,#ground,#other){display:none}
+body:not(.home) :is(.art,#ground,#other){display:none}#sheet{position:fixed;left:0;top:0;width:100%;height:100lvh;z-index:-1;pointer-events:none}.home #sheet{display:none}
 #spell{position:absolute;pointer-events:none}
 /* top */
 #name{font-family:var(--mono);letter-spacing:-.02em;font-variant-ligatures:none;color:var(--moon);line-height:1.375;display:inline-block}
@@ -89,7 +89,7 @@ main h1:focus,main h1:focus-visible{outline:none}#drift{right:auto;bottom:auto}#
 </style>
 </head>
 <body>
-<canvas id="sky" class="art" aria-hidden="true"></canvas><canvas id="drift" class="art" aria-hidden="true"></canvas><canvas id="stars" class="art" aria-hidden="true"></canvas><i id="lv" aria-hidden="true"></i><div id="ground" aria-hidden="true"><canvas id="moon"></canvas></div><canvas id="film" aria-hidden="true"></canvas>
+<canvas id="sheet" aria-hidden="true"></canvas><canvas id="sky" class="art" aria-hidden="true"></canvas><canvas id="drift" class="art" aria-hidden="true"></canvas><canvas id="stars" class="art" aria-hidden="true"></canvas><i id="lv" aria-hidden="true"></i><div id="ground" aria-hidden="true"><canvas id="moon"></canvas></div><canvas id="film" aria-hidden="true"></canvas>
 
 <header id="top" >
   <a class="name" href="#home" id="name">star<i>.</i>chart</a>
@@ -534,10 +534,45 @@ function twinkle(){if(gs!==dpr)lamp();xT.setTransform(1,0,0,1,0,0);xT.clearRect(
   const lit=1+spin.a*(1.15*glow(s.x,s.y)-.5);xT.globalAlpha=Math.min(1,(.35+.75*s.b)*(.65+.35*w)*q*lit);xT.drawImage(glint,x-G,y-G);
   xT.globalAlpha=Math.min(1,(.70+.4*s.b)*(.8+.2*w)*q*Math.min(1.2,lit));dot(xT,x,y,(.095+.115*s.b)*P*dpr,s.b>.22?'#fbfbff':'#dcd8f6')}
  xT.globalAlpha=1;xT.globalCompositeOperation='source-over'}
+// ---------- the inner pages ----------
+// Each page is a sheet of the chart: another real part of the sky, with its own dust and stars, drawn with the same dots as home but far
+// dimmer, and quietest where there is something to read. lo, la: the spot in the middle (galactic, longitude mirrored as on the sky);
+// k: pixels to a degree; turn: how the sheet lies.
+const SHEETS={
+ about:[-207,-17,19,.30],     // Orion and its clouds
+ projects:[-120,20,17,-.42],  // Cepheus and the dust toward the Pole Star
+ writeups:[-166,-19,18,.12],  // Taurus and the Pleiades
+ contact:[4,17,18,-.20]};     // Ophiuchus and Scorpius
+const cvH=$('sheet'),xH=cvH.getContext('2d',{alpha:false});let sheetOf='';
+function sheet(){const page=kind(view),id=view+W+' '+H+' '+dpr;if(id===sheetOf||!DATA.dust.v)return;const first=sheetOf==='';sheetOf=id;
+ const Z=SHEETS[page]||SHEETS.about,R=Math.PI/180,D=DATA.dust,nx=Math.ceil(W/P),ny=Math.ceil(H/P),small=W<700,k=Z[2]*(small?.72:Math.max(.85,Math.min(1.35,W/1500))),f=k*2/R,c=Math.cos(Z[3]),q=Math.sin(Z[3]),cx=W*.5,cy=H*.52,
+  vec=(o,l)=>[Math.cos(l*R)*Math.cos(o*R),Math.cos(l*R)*Math.sin(o*R),Math.sin(l*R)],C=vec(Z[0],Z[1]),E=[-Math.sin(Z[0]*R),Math.cos(Z[0]*R),0],N=[C[1]*E[2]-C[2]*E[1],C[2]*E[0]-C[0]*E[2],C[0]*E[1]-C[1]*E[0]],
+  put=(o,l)=>{const d=vec(o,l),z=1+d[0]*C[0]+d[1]*C[1]+d[2]*C[2];if(z<.5)return null;const u=(d[0]*E[0]+d[1]*E[1])/z*f,v=-(d[0]*N[0]+d[1]*N[1]+d[2]*N[2])/z*f;return[cx+u*c-v*q,cy+u*q+v*c]};
+ // the column of text, and the bar with the menu
+ const half=Math.min(W/2,page==='projects'&&view==='projects'?W*.5:400),el=$('v-'+view),long=el.getBoundingClientRect().bottom+scrollY>H*.92,
+  // a page that fits the window keeps quiet only around its own words; on one that scrolls, words pass everywhere along the column
+  B=long?[[W/2-half,-1e4,W/2+half,1e4]]:[...el.querySelectorAll('h1,h2,p,li,button,a')].map(e=>{const g=document.createRange();g.selectNodeContents(e);const b=g.getBoundingClientRect();return[b.left,b.top,b.right,b.bottom]}),reach=small?70:210,
+  calmAt=(x,y)=>{let e=1e9;for(const b of B)e=Math.min(e,Math.hypot(Math.max(b[0]-x,x-b[2],0),Math.max(b[1]-y,y-b[3],0)));return(.09+.91*ss(-6,reach,e))*(.35+.65*ss(50,190,y))};
+ cvH.width=Math.round(W*dpr);cvH.height=Math.round(H*dpr);xH.fillStyle=NIGHT;xH.fillRect(0,0,cvH.width,cvH.height);
+ const h=(i,j,z)=>{const s=Math.sin(i*127.1+j*311.7+z*74.7)*43758.5453;return s-Math.floor(s)},o=(Z[2]*7+Z[0])%50+60;
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=(i+.5)*P,y=(j+.5)*P,X=x-cx,Y=y-cy,u=(X*c+Y*q)/f,v=(X*q-Y*c)/f,g2=u*u+v*v,d=[0,1,2].map(t=>(C[t]*(1-g2)+2*(E[t]*u+N[t]*v))/(1+g2));
+  let a=((Math.atan2(d[1],d[0])/R+180)/D.st-.5+D.nx)%D.nx,b=(D.top-Math.asin(Math.max(-1,Math.min(1,d[2])))/R)/D.st-.5;b=b<0?0:b>D.ny-1.01?D.ny-1.01:b;const i0=a|0,j0=b|0,p=a-i0,r=b-j0,i1=(i0+1)%D.nx,e=j0*D.nx,w=(D.v[e+i0]*(1-p)+D.v[e+i1]*p)*(1-r)+(D.v[e+D.nx+i0]*(1-p)+D.v[e+D.nx+i1]*p)*r;
+  const g=(.03+1.12*Math.pow(w,1.25))*calmAt(x,y);if(g<.012)continue;
+  const s=Math.round(LUT[(j&1)*2+(i&1)][Math.min(STEPS-1,(g/1.05*(STEPS-1))|0)]/.56*(RS-1));if(s<4)continue;
+  const m=x/170,n=y/170,wx=m+.9*lump(m*.8+o,n*.8+3),wy=n+.9*lump(m*.8+5,n*.8+o),t=ss(.32,.66,.66*lump(wx*.55+o,wy*.55+7)+.34*lump(wx*1.5+3,wy*1.5+o))*3,fam=Math.min(3,Math.floor(t)+(h(i,j,1)<t%1?1:0)),hue=fam?fam+(h(i,j,2)<ss(.40,.62,lump(wx*.42+o+9,wy*.42+21))?3:0):0,ink=Math.min(3,g*5.5|0);
+  xH.drawImage(sprites,s*pp,(ink+5*hue)*pp,pp,pp,i*pp,j*pp,pp,pp)}
+ // the lines of the chart: every fifteen degrees, as fine dots
+ xH.fillStyle='rgb(120,118,176)';const mark=(o,l)=>{const z=put(o,l);if(!z||z[0]<0||z[1]<0||z[0]>W||z[1]>H)return;xH.globalAlpha=.42*calmAt(z[0],z[1]);xH.beginPath();xH.arc(z[0]*dpr,z[1]*dpr,.75*dpr,0,7);xH.fill()},gap=8/k;
+ for(let l=-75;l<=75;l+=15)for(let o=-180;o<180;o+=gap/Math.cos(l*R))mark(o,l);for(let o=-180;o<180;o+=15)for(let l=-75;l<=75;l+=gap)mark(o,l);xH.globalAlpha=1;
+ // the stars that really are there
+ if(gs!==dpr)lamp();const G=glint.width/2;let n=0;const most=W*H/7000;xH.globalCompositeOperation='lighter';
+ for(const[lo,la,b]of DATA.stars){if(n>=most)break;const z=put(lo,la);if(!z||z[0]<0||z[1]<0||z[0]>W||z[1]>H)continue;n++;const x=((z[0]/P|0)+.5)*pp,y=((z[1]/P|0)+.5)*pp,l=calmAt(z[0],z[1])*(.35+.65*b);xH.globalAlpha=Math.min(1,l*.75);xH.drawImage(glint,x-G,y-G);xH.globalAlpha=Math.min(1,l*1.1);dot(xH,x,y,(.075+.10*b)*pp,'#e6e2fb')}
+ xH.globalAlpha=1;xH.globalCompositeOperation='source-over';
+ if(!still.matches)cvH.animate([{opacity:0},{opacity:1}],{duration:first?600:420,easing:'ease-out'})}
 let seen=0,slow=16,was=0,tick=0; // on a slow machine the stars are redrawn every other frame
 function frame(now){raf=0;if(!ready)return;size();if(!W)return;const quiet=still.matches,dt=Math.min((now-last)/1000||.016,.033);last=now;
  span();
- if(view!=='home'){if(film.on)over();body.dataset.ready='1';return}
+ if(view!=='home'){if(film.on)over();if(!W)return;sheet();body.dataset.ready='1';return}
  if(room)clear();
  if(film.on){reel(film.fresh?0:Math.min((now-was)/1000||0,.034));was=now;body.dataset.ready='1';raf=requestAnimationFrame(frame);return}
  if(want>=0){fade=quiet?0:Math.max(0,fade-dt*2.6);if(!fade){pick=want;want=-1;DX.fill(0);DY.fill(0);WH.fill(0);WV.fill(0);keep();lay();clear()}}else if(fade<1)fade=quiet?1:Math.min(1,fade+dt*1.7);
