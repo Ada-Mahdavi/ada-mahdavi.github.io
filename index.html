@@ -68,6 +68,7 @@ h1 i{font-style:normal;color:#2c3449}
 :is(.work p:not(.on),.work li,.note) a:hover{text-decoration-color:var(--txt)}
 .on{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 2rem;margin-top:3.5rem;font-family:var(--mono)}.on a:hover{color:var(--lav)}
 .reach{list-style:none;margin:2.2rem 0 0;padding:0;font:1.25rem/1.75 var(--mono)}.reach li{display:flex;flex-wrap:wrap;align-items:center;column-gap:1.4rem;min-height:3.2rem}.reach span{color:var(--gray);width:6.2rem}.reach b{font-weight:400}.reach a:hover{color:var(--lav);text-decoration:underline 2px;text-underline-offset:.2em}.reach button{font:.9rem var(--mono);color:var(--gray);background:none;border:0;min-height:44px;padding:0 .5rem;cursor:pointer;transition:color .2s}.reach button:hover{color:var(--lav)}@media(max-width:600px){.reach{font-size:1.1rem}.reach li{margin-bottom:.8rem}.reach span{width:100%;font-size:.95rem;line-height:1.2}}
+#hi b{color:var(--lav);font-weight:500}.cr{margin:3.5rem 0 0;font:.9rem var(--mono)}.cr a{color:var(--gray);display:inline-block;padding:.8rem 0}.cr a:hover{color:var(--lav)}
 .links{list-style:none;margin:0;padding:0;font:1.25rem/1.75 var(--mono)}.links li{margin:.35rem 0}.links a:hover{text-decoration:underline 2px;text-underline-offset:.2em}
 .links i,.tech i{font-style:normal;color:var(--gray)}.links i{display:inline-block;font-size:.8em;transition:transform .2s}.links a:hover i{transform:translate(.2em,-.2em)}
 .tech{font-family:var(--mono);margin:.5rem 0}
@@ -94,25 +95,12 @@ main h1:focus,main h1:focus-visible{outline:none}#drift{right:auto;bottom:auto}#
 
 <header id="top" >
   <a class="name" href="#home" id="name">star<i>.</i>chart</a>
-  <p id="hi">Hey there, I'm <a href="#about">Ada</a>. I like building things that are interesting to think about or pleasant to look at.</p>
-  <nav aria-label="Main"><a href="#about">about</a><a href="#projects">projects</a><a href="#writeups">writeups</a><a href="https://adamahdavi.github.io/Ada_Mahdavi_Portfolio.pdf">resume</a><a href="https://github.com/AdaMahdavi">github</a><a href="#contact">contact</a></nav>
+  <p id="hi">Hey there, I'm <b>Ada</b>. I like building things that are interesting to think about or pleasant to look at.</p>
+  <nav aria-label="Main"><a href="#projects">projects</a><a href="#writeups">writeups</a><a href="https://adamahdavi.github.io/Ada_Mahdavi_Portfolio.pdf">resume</a><a href="https://github.com/AdaMahdavi">github</a><a href="#contact">contact</a></nav>
 </header>
 <button id="other" type="button">another sky</button>
 
 <main>
-<section id="v-about" class="col" hidden>
-  <h1 tabindex="-1">about</h1>
-  <p>hi! i'm ada, a computer engineering student at waterloo. i like fpgas, chips, and looking up at the moon.</p>
-  <h2>links</h2>
-  <ul class="links"><li><a href="https://github.com/AdaMahdavi">github <i>↗</i></a></li><li><a href="https://adamahdavi.github.io/Ada_Mahdavi_Portfolio.pdf">portfolio pdf <i>↗</i></a></li><li><a href="https://logi-code.com">logicode <i>↗</i></a></li><li><a href="https://uwasic.com/">uwasic <i>↗</i></a></li></ul>
-  <h2>tech</h2>
-  <p class="tech">languages <i>→</i> systemverilog <i>/</i> vhdl <i>/</i> python <i>/</i> tcl</p>
-  <p class="tech">tools <i>→</i> vivado <i>/</i> yosys <i>/</i> opensta <i>/</i> cocotb</p>
-  <p class="tech">boards <i>→</i> kria kv260 <i>/</i> rfsoc 4x2 <i>/</i> basys3</p>
-  <h2>colophon</h2>
-  <p class="note">moon: adapted from a photo by muhamad miftahul sarif agil, Vecteezy.</p>
-  <p class="note">milky way: adapted from <a href="https://commons.wikimedia.org/wiki/File:Milky_Way_360_equirectangular_rendering_with_foreground_stars_removed.png">a rendering by Kevinmloch</a> of ESA Gaia EDR3 data, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, recolored and drawn as dots; the adapted maps carry the same license. bright stars: the catalog in d3-celestial. the wider sky and the moonlight: nasa's <a href="https://svs.gsfc.nasa.gov/4851">deep star maps 2020</a> and <a href="https://svs.gsfc.nasa.gov/5587">moon phase and libration, 2026</a>, scientific visualization studio. the faint dust: <a href="https://lambda.gsfc.nasa.gov/product/foreground/sos/">map of galactic reddening</a> (schlegel, finkbeiner and davis, 1998), nasa / lambda archive team.</p>
-</section>
 <section id="v-projects" hidden>
   <h1 tabindex="-1">projects<i aria-hidden="true">[6]</i></h1>
   <div class="grid">
@@ -172,6 +160,12 @@ main h1:focus,main h1:focus-visible{outline:none}#drift{right:auto;bottom:auto}#
     <li><span>linkedin</span><a href="https://www.linkedin.com/in/ada-mahdavi/">/in/ada-mahdavi</a></li>
     <li><span>discord</span><b>ayuyu_wrd</b><button type="button" data-copy="ayuyu_wrd" aria-label="copy discord username">copy</button></li>
   </ul>
+  <p class="cr"><a href="#credits">credits</a></p>
+</section>
+<section id="v-credits" class="col" hidden>
+  <h1 tabindex="-1">credits</h1>
+  <p class="note">moon: adapted from a photo by muhamad miftahul sarif agil, Vecteezy.</p>
+  <p class="note">milky way: adapted from <a href="https://commons.wikimedia.org/wiki/File:Milky_Way_360_equirectangular_rendering_with_foreground_stars_removed.png">a rendering by Kevinmloch</a> of ESA Gaia EDR3 data, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, recolored and drawn as dots; the adapted maps carry the same license. bright stars: the catalog in d3-celestial. the wider sky and the moonlight: nasa's <a href="https://svs.gsfc.nasa.gov/4851">deep star maps 2020</a> and <a href="https://svs.gsfc.nasa.gov/5587">moon phase and libration, 2026</a>, scientific visualization studio. the faint dust: <a href="https://lambda.gsfc.nasa.gov/product/foreground/sos/">map of galactic reddening</a> (schlegel, finkbeiner and davis, 1998), nasa / lambda archive team.</p>
 </section>
 </main>
 
@@ -188,7 +182,7 @@ function show(v,focus){view=v;body.classList.toggle('home',v==='home');
  if(focus&&v!=='home')$('v-'+v).querySelector('h1').focus({preventScroll:true});
  room=true;wake()}
 // Pages sit side by side in the order of the menu; a project lies just below its list. You nudge a few pixels that way.
-const ORDER=['home','about','projects','writeups','contact'],places={};let turn=0,clicked=false,anims=[];
+const ORDER=['home','projects','writeups','contact','credits'],places={};let turn=0,clicked=false,anims=[];
 addEventListener('click',e=>{if(e.target.closest('a[href^="#"]'))clicked=true},true);
 history.scrollRestoration='manual';
 const slide=(els,a,b,ms,x,y)=>Promise.all(els.map(e=>{const flat=e.id==='sky'||e.id==='stars'||e.id==='ground',p=(o,m)=>({opacity:o,transform:flat?'none':`translate(${x*m}px,${y*m}px)`});const n=e.animate([p(a,a?0:1),p(b,b?0:1)],{duration:ms,easing:a?'ease-in':'cubic-bezier(.2,.7,.3,1)',fill:'both'});anims.push(n);return n.finished.catch(()=>{})}));
@@ -536,13 +530,13 @@ function twinkle(){if(gs!==dpr)lamp();xT.setTransform(1,0,0,1,0,0);xT.clearRect(
 // dimmer, and quietest where there is something to read. lo, la: the spot in the middle (galactic, longitude mirrored as on the sky);
 // k: pixels to a degree; turn: how the sheet lies.
 const SHEETS={
- about:[-207,-17,19,.30],     // Orion and its clouds
+ credits:[-207,-17,19,.30],     // Orion and its clouds
  projects:[-120,20,17,1.2],  // Cepheus and the dust toward the Pole Star
  writeups:[-166,-19,18,.12],  // Taurus and the Pleiades
  contact:[4,17,18,-.20]};     // Ophiuchus and Scorpius
 const cvH=$('sheet'),xH=cvH.getContext('2d',{alpha:false});let sheetOf='';const H_=()=>H;
 function sheet(){const page=kind(view),list=view==='projects',tall=list?Math.max(H_(),Math.ceil(document.querySelector('main').getBoundingClientRect().bottom+scrollY)):H_(),id=view+W+' '+tall+' '+dpr;if(id===sheetOf||!DATA.dust.v)return;const first=sheetOf==='';sheetOf=id;
- {cvH.style.position=list?'absolute':'';cvH.style.height=list?tall+'px':''}const H=tall,Z=SHEETS[page]||SHEETS.about,R=Math.PI/180,D=DATA.dust,nx=Math.ceil(W/P),ny=Math.ceil(H/P),small=W<700,k=Z[2]*(small?.72:Math.max(.85,Math.min(1.35,W/1500))),f=k*2/R,c=Math.cos(Z[3]),q=Math.sin(Z[3]),cx=W*.5,cy=H*.52,
+ {cvH.style.position=list?'absolute':'';cvH.style.height=list?tall+'px':''}const H=tall,Z=SHEETS[page]||SHEETS.credits,R=Math.PI/180,D=DATA.dust,nx=Math.ceil(W/P),ny=Math.ceil(H/P),small=W<700,k=Z[2]*(small?.72:Math.max(.85,Math.min(1.35,W/1500))),f=k*2/R,c=Math.cos(Z[3]),q=Math.sin(Z[3]),cx=W*.5,cy=H*.52,
   vec=(o,l)=>[Math.cos(l*R)*Math.cos(o*R),Math.cos(l*R)*Math.sin(o*R),Math.sin(l*R)],C=vec(Z[0],Z[1]),E=[-Math.sin(Z[0]*R),Math.cos(Z[0]*R),0],N=[C[1]*E[2]-C[2]*E[1],C[2]*E[0]-C[0]*E[2],C[0]*E[1]-C[1]*E[0]],
   put=(o,l)=>{const d=vec(o,l),z=1+d[0]*C[0]+d[1]*C[1]+d[2]*C[2];if(z<.5)return null;const u=(d[0]*E[0]+d[1]*E[1])/z*f,v=-(d[0]*N[0]+d[1]*N[1]+d[2]*N[2])/z*f;return[cx+u*c-v*q,cy+u*q+v*c]};
  // the column of text, and the bar with the menu
