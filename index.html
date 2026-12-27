@@ -119,9 +119,9 @@ main h1:focus,main h1:focus-visible{outline:none}#drift{right:auto;bottom:auto}#
     <a href="#projects-logicode"><img src="img/logicode.webp" width="1120" height="630" alt=""><b>Logicode</b><span>Digital Hardware Design Practice Platform</span></a>
     <a href="#projects-ethernet"><img src="img/ethernet.webp" width="1120" height="630" alt=""><b>Trading Engine</b><span>UWASIC, Winter 26 - Winter 27</span></a>
     <a href="#projects-camera"><img src="img/camera.webp" width="1120" height="630" alt="" loading=lazy><b>Camera SoC</b><span>UWASIC, Winter 27 - Fall 27</span></a>
-    <a href="#projects-conway"><img src="img/conway.webp" width="1120" height="630" alt="" loading=lazy><b>FPGA Implementation of Conway's Game of Life</b><span>640×480 VGA resolution</span></a>
+    <a href="#projects-conway"><img src="img/conway.webp" width="1120" height="630" alt="" loading=lazy><b>FPGA Implementation of Conway's Game of Life</b></a>
     <a href="#projects-aes"><img src="img/aes.webp" width="1120" height="630" alt="" loading=lazy><b>Cryptographic Accelerator</b><span>UWASIC, Summer 25 - Winter 26</span></a>
-    <a href="#projects-mvm"><img src="img/mvm.webp" width="1120" height="630" alt="" loading=lazy><b>High-Throughput MVM Compute Engine</b><span>500 MHz for a 16×16, 16-bit configuration</span></a>
+    <a href="#projects-mvm"><img src="img/mvm.webp" width="1120" height="630" alt="" loading=lazy><b>Matrix Vector Multiplier</b></a>
   </div>
 </section>
 <article id="v-projects-logicode" class="col work" hidden>
@@ -152,10 +152,10 @@ main h1:focus,main h1:focus-visible{outline:none}#drift{right:auto;bottom:auto}#
   <h1 tabindex="-1">Cryptographic Accelerator</h1>
   <p class="when">UWASIC, Summer 25 - Winter 26</p><figure><img src="img/aes-9.webp" width="1300" height="430" loading="lazy" alt="Chip layout (SKY130)"><figcaption>Chip layout (SKY130)</figcaption></figure><div class="pair n1"><figure><img src="img/aes-10.webp" width="1300" height="584" loading="lazy" alt="Top-level architecture"><figcaption>Top-level architecture</figcaption></figure></div>
   <p><b>About the project:</b> An AES-256 encryption chip that takes encryption off the host CPU, designed for IoT and embedded devices. The CPU sends the key, text and destination addresses over SPI, and the accelerator fetches the data from external flash, encrypts it and writes the result back. Taped out on SKY130 through the Tiny Tapeout SKY26a shuttle.</p><p><b>My work:</b></p><ul><li>Fixed critical data loss in the completion queue, which dropped finished requests when chip select was inactive or when an entry was added and removed in the same cycle.</li><li>Fixed the request queue sending phantom requests to the AES FSM when read while empty, and the bus arbiter granting access before the bus was ready.</li><li>Verified the full SPI-to-bus control path with testbenches for each handshake, and designed the AES MixColumns module with its cocotb testbench.</li><li>Source and testbenches available <a href="https://github.com/UW-ASIC/Crypto-Digital-Top">here</a>.</li></ul>
-  <p class="on"><a href="#projects">/projects</a><a href="#projects-mvm">High-Throughput MVM Compute Engine →</a></p>
+  <p class="on"><a href="#projects">/projects</a><a href="#projects-mvm">Matrix Vector Multiplier →</a></p>
 </article>
 <article id="v-projects-mvm" class="col work" hidden>
-  <h1 tabindex="-1">High-Throughput MVM Compute Engine</h1>
+  <h1 tabindex="-1">Matrix Vector Multiplier</h1>
   <figure class="tall"><img src="img/mvm-12.webp" width="1293" height="2046" loading="lazy" alt="Implemented: DSP48E2 cascade over PCIN/PCOUT"><figcaption>Implemented: DSP48E2 cascade over PCIN/PCOUT</figcaption></figure><div class="pair n1"><figure><img src="img/mvm-11.webp" width="1300" height="647" loading="lazy" alt="Parallel DSP48E2 with fabric adder tree"><figcaption>Parallel DSP48E2 with fabric adder tree</figcaption></figure></div>
   <ul><li>Designed a fully pipelined, parameterized MVM engine in SystemVerilog, manually instantiating DSP48E2 slices and chaining them through dedicated PCIN/PCOUT routing to eliminate fabric adder trees.</li><li>Resolved the accumulation data hazard by inserting pipeline bubbles that delay each operand by one cycle per cascade stage, sustaining one result per cycle.</li><li>Met post-route timing at 500 MHz for a 16×16, 16-bit configuration on a Kria KV260.</li><li>Source, architecture notes and timing reports available <a href="https://github.com/AdaMahdavi/CNN-Accelerator">here</a>.</li></ul>
   <p class="on"><a href="#projects">/projects</a><a href="#projects-logicode">Logicode →</a></p>
