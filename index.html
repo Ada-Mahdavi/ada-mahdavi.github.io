@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0e17'/%3E%3Cpath d='M21 5a12 12 0 1 0 6 16A11 11 0 0 1 21 5z' fill='%23c6beea'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" href="fonts/space-mono.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<script>if((!location.hash||location.hash==='#home')&&!matchMedia('(prefers-reduced-motion:reduce)').matches){document.documentElement.classList.add('boot','open');setTimeout(()=>{if(!document.body.dataset.ready)document.documentElement.classList.remove('boot')},7000)}</script>
+<script>if((!location.hash||location.hash==='#home')&&!matchMedia('(prefers-reduced-motion:reduce)').matches){document.documentElement.classList.add('boot','open');setTimeout(()=>{if(!document.body.dataset.ready)document.documentElement.classList.remove('boot','open')},7000)}</script>
 <style>
 @font-face{font-family:"Space Mono";src:url(fonts/space-mono.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Space Grotesk";src:url(fonts/space-grotesk.woff2) format("woff2");font-weight:300 700;font-display:swap;font-feature-settings:"ss01","ss02","ss03","ss04","ss05"}
@@ -79,7 +79,7 @@ main h1:focus,main h1:focus-visible{outline:none}#drift{right:auto;bottom:auto}#
 .boot body>*{visibility:hidden}
 .boot #top{visibility:visible}
 @keyframes up{from{opacity:0}}
-.open :is(#name,#hi,nav){animation:up .5s ease-out both}.open #hi{animation-delay:.1s}.open nav{animation-delay:.18s}
+.open :is(#name,#hi,nav){animation:up .5s ease-out both}.open #hi{animation:none;opacity:0}.open nav{animation-delay:.18s}
 @media(max-width:1080px){body:not(.home) #top,main{padding-inline:1.5rem}body:not(.home) nav{column-gap:1.5rem}}
 @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){body:not(.home) #top{height:auto;flex-wrap:wrap;gap:0 1.5rem;padding-block:1.1rem .4rem}body:not(.home) nav{column-gap:1.1rem;font-size:1.2rem}nav a{padding-block:.35rem}.home nav{font-size:1.4rem;column-gap:1.15rem}}
@@ -462,12 +462,12 @@ function draw(t){const S=film.s,{N,L,star,SL,r,moon,near}=S;FILM.run(S,t);
  for(const w of S.words){let a='',all=1,m0=0;for(let i=0;i<w.n;i++)m0+=L[w.from+i]/w.n; // a line of words is lit mostly as one, so no letter is left behind
   for(let i=0;i<w.n;i++){const l=mix(m0,L[w.from+i],.4);all=Math.min(all,l);a+=`,rgba(0,0,0,${l.toFixed(3)}) ${(i/(w.n-1)*100).toFixed(1)}%`}const m=all>.997?'none':`linear-gradient(90deg${a})`;if(w.m!==m){w.m=m;w.el.style.maskImage=m}}}
 function play(){film.on=true;film.skip=-1;film.t=0;film.fresh=true;scrollTo(0,0);room=true;wake()}
-function over(){film.on=false;cvF.style.display='none';for(const w of film.s?film.s.words:[])w.el.style.maskImage='';if(plain)plain.c.remove();film.s=buf=plain=null;root.classList.remove('boot','open');const x=gl&&gl.getExtension('WEBGL_lose_context');gl=null;x&&x.loseContext();cvF.remove()}
+function over(){film.on=false;$('hi').style.opacity=$('hi').style.transform='';cvF.style.display='none';for(const w of film.s?film.s.words:[])w.el.style.maskImage='';if(plain)plain.c.remove();film.s=buf=plain=null;root.classList.remove('boot','open');const x=gl&&gl.getExtension('WEBGL_lose_context');gl=null;x&&x.loseContext();cvF.remove()}
 function skip(){if(film.on&&!film.fresh&&film.skip<0)film.skip=0}
 // One frame. The sky's own breeze waits until the film is over, so nothing else is being worked on.
 function reel(dt){if(film.fresh||film.redo){if(film.redo){film.redo=false;if(plain)plain.c.remove();for(const w of film.s?film.s.words:[])w.el.style.maskImage=''}else{film.n=0;film.gaps=[];time=0}film.fresh=false;DX.fill(0);DY.fill(0);U.fill(0);V.fill(0);HEAT.fill(0);clouds();twinkle();film.s=scene();try{begin()}catch(e){ease()}draw(film.t);root.classList.remove('boot');return}
  film.t+=dt;film.n++;{const n=performance.now();if(film.n>3&&film.n<12)film.gaps.push(n-film.mark);film.mark=n}
- if(gl&&film.n===12&&film.gaps.sort((a,b)=>a-b)[4]>21&&!window.__gl)ease();if(film.skip>=0)film.skip+=dt;if(film.t>=FILM.dur||film.skip>.5){over();return}draw(film.t)}
+ if(gl&&film.n===12&&film.gaps.sort((a,b)=>a-b)[4]>21&&!window.__gl)ease();if(film.skip>=0)film.skip+=dt;if(film.t>=FILM.dur||film.skip>.5){over();return}draw(film.t);{const h=$('hi').style,q=Math.max(ss(2.3,3.1,film.t),film.skip>=0?ss(0,.45,film.skip):0);h.opacity=q;h.transform=q<1?`translateY(${(6*(1-q)).toFixed(2)}px)`:''}}
 // any touch, click, key or scroll goes to the end
 for(const e of['pointerdown','touchmove'])addEventListener(e,skip,{passive:true});addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>=8)skip()},{passive:true});addEventListener('keydown',e=>{if(!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!/^(Meta|Control|Alt|Shift|CapsLock|F\d+)$/.test(e.key))skip()});addEventListener('scroll',()=>{if(scrollY>2)skip();if(film.on&&!film.fresh&&scrollY>H*.06){over();wake()}},{passive:true});
 // ---------- the turning ----------
