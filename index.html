@@ -90,11 +90,10 @@ h1 i{font-style:normal;color:#2c3449}
 #copy{font:1rem var(--mono);color:var(--txt);background:none;border:2px solid var(--line);min-height:44px;padding:0 1.1rem;cursor:pointer;transition:.2s}#copy:hover{border-color:var(--gray)}
 main h1:focus,main h1:focus-visible{outline:none}#drift{right:auto;bottom:auto}#other{text-shadow:0 0 5px var(--night),0 0 5px var(--night),0 0 9px var(--night)}
 body>canvas,#ground canvas{filter:var(--ice,none)}h1 i{color:var(--line)}
-/* the colour wheel */
-#hue{position:absolute;top:18px;right:10px;width:44px;height:44px;z-index:5;border-radius:50%;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
-#hue canvas{position:absolute;top:5px;right:5px;width:168px;height:168px;transform-origin:100% 0;transform:scale(.202);opacity:.85;border-radius:50%;background:var(--night);transition:transform .38s cubic-bezier(.2,.8,.25,1),opacity .3s}
-#hue:hover canvas,#hue.wide canvas{opacity:1}#hue:hover canvas{transform:scale(.225)}#hue.wide canvas{transform:none;cursor:crosshair}
-.open #hue{opacity:0}#hue{transition:opacity .6s}
+/* a pinch of coloured stars, top right: press for the next colour, hold to sweep */
+#hue{position:absolute;top:18px;right:10px;width:44px;height:44px;z-index:5;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;transition:opacity .6s}
+#hue canvas{display:block;width:44px;height:44px}#hue:focus{outline:none}#hue:focus-visible::after{content:"";position:absolute;left:14px;right:14px;bottom:3px;border-bottom:2px dotted var(--lav)}
+.open #hue{opacity:0}
 /* the opening */
 .open nav a,.open nav a::before{transition:none}
 #film{position:absolute;left:0;top:0;z-index:-1;display:none;pointer-events:none}body:not(.home) #film{display:none!important}
@@ -117,7 +116,7 @@ body>canvas,#ground canvas{filter:var(--ice,none)}h1 i{color:var(--line)}
   <p id="hi">Hey there, I'm <b>Ada</b>. I like building things that are interesting to think about or pleasant to look at.</p>
   <nav aria-label="Main"><a href="#projects">projects</a><a href="#writeups">writeups</a><a href="Ada_Mahdavi_Resume.pdf">resume</a><a href="https://github.com/AdaMahdavi">github</a><a href="#contact">contact</a></nav>
 </header>
-<div id="hue" role="slider" tabindex="0" aria-label="Site colour" aria-valuemin="0" aria-valuemax="359" title="colours"><canvas width="336" height="336"></canvas></div>
+<button id="hue" type="button" aria-label="Change the colours of the site"><canvas width="132" height="132"></canvas></button>
 <button id="other" type="button">another sky</button>
 
 <main>
@@ -605,31 +604,36 @@ document.fonts&&document.fonts.ready.then(()=>{room=true;wake()});
 }
 </script>
 <script>
-{const el=document.getElementById('hue'),cv=el.firstChild,x=cv.getContext('2d'),D=168,C=D/2,RIM=C-6,HOME=-100,quiet=matchMedia('(prefers-reduced-motion:reduce)');
- // across: how strong (pale ice in the middle, full pastel at the rim). around: which hue. Her lavender sits at the top.
- const strong=r=>.1+1.2*r,far=s=>(s-.1)/1.2,wrap=a=>((a+180)%360+360)%360-180,spot=(h,s)=>{const a=(h+HOME)*Math.PI/180,r=far(s)*RIM;return[C+Math.cos(a)*r,C+Math.sin(a)*r]};
- const ROLE=[.46,.31,.36,.42],NAMES=['lavender','orchid','rose','coral','peach','butter','lime ice','mint','aqua','glacier','sky','periwinkle'];
- let on=false,goal={h:ice.h,s:ice.s},raf=0,drag=false;
- function draw(){const k=cv.width/D;x.setTransform(k,0,0,k,0,0);x.clearRect(0,0,D,D);const P=on?10:24,n=D/P|0,o=(D-n*P)/2,[mx,my]=spot(ice.h,ice.s);
-  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const X=o+(i+.5)*P,Y=o+(j+.5)*P,dx=X-C,dy=Y-C,d=Math.hypot(dx,dy);if(d>RIM+(on?1:4))continue;
-   const r=d/RIM,c=ice.turn([212,198,250],Math.atan2(dy,dx)*180/Math.PI-HOME,strong(r)),near=Math.exp(-((X-mx)**2+(Y-my)**2)/420);
-   x.fillStyle=`rgb(${c})`;x.beginPath();x.arc(X,Y,P*Math.min(.5,ROLE[(j&1)*2+(i&1)]*(.72+.3*r)+.16*near*on),0,7);x.fill()}
-  if(on){x.beginPath();x.arc(mx,my,8.5,0,7);x.fillStyle='#0b0e17';x.fill();x.beginPath();x.arc(mx,my,5.6,0,7);x.fillStyle='#fbfaff';x.fill()}
-  const h=((ice.h%360)+360)%360;el.setAttribute('aria-valuenow',Math.round(h)%360);el.setAttribute('aria-valuetext',ice.s<.35?'pale ice':NAMES[Math.round(h/30)%12])}
- function step(){raf=0;const a=wrap(goal.h-ice.h),b=goal.s-ice.s,q=quiet.matches?1:drag?.3:.11;
-  if(Math.abs(a)<.4&&Math.abs(b)<.006){ice.h=wrap(goal.h);ice.s=goal.s;try{ice.h||ice.s!==1?localStorage.setItem('ice',JSON.stringify({h:ice.h,s:ice.s})):localStorage.removeItem('ice')}catch{}}
-  else{ice.h=wrap(ice.h+a*q);ice.s+=b*q;raf=requestAnimationFrame(step)}ice.lay();draw()}
- const go=(h,s)=>{goal={h:wrap(h),s:Math.max(.1,Math.min(1.3,s))};raf||(raf=requestAnimationFrame(step))};
- const open=v=>{on=v;el.classList.toggle('wide',v);draw()};
- const pick=e=>{const b=cv.getBoundingClientRect(),dx=(e.clientX-b.left)/b.width*D-C,dy=(e.clientY-b.top)/b.height*D-C,[hx,hy]=spot(0,1);
-  if(Math.hypot(dx+C-hx,dy+C-hy)<9)return go(0,1);go(Math.atan2(dy,dx)*180/Math.PI-HOME,strong(Math.min(1,Math.hypot(dx,dy)/RIM)))};
- el.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.button)return;if(!on)return open(true);drag=true;el.setPointerCapture(e.pointerId);pick(e);drag=false;el.dataset.d=1});
- el.addEventListener('pointermove',e=>{if(el.dataset.d){drag=true;pick(e)}});
- for(const t of['pointerup','pointercancel'])el.addEventListener(t,()=>{delete el.dataset.d;drag=false});
- addEventListener('pointerdown',e=>{if(on&&!el.contains(e.target))open(false)},true);addEventListener('hashchange',()=>open(false));
- el.addEventListener('blur',()=>open(false));
- el.addEventListener('keydown',e=>{const m={ArrowRight:[15,0],ArrowLeft:[-15,0],ArrowUp:[0,.15],ArrowDown:[0,-.15]}[e.key];
-  if(m){open(true);go(goal.h+m[0],goal.s+m[1])}else if(e.key==='Home')go(0,1);else if(e.key==='Enter'||e.key===' ')open(!on);else if(e.key==='Escape')open(false);else return;e.preventDefault();e.stopPropagation()});
- draw()}
+{const el=document.getElementById('hue'),x=el.firstChild.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion:reduce)');
+ // x, y, size, own colour (degrees from the site's), own beat. A loose pinch, no figure.
+ const S=[[22.5,19.5,1.55,0,0],[14,24.5,1.05,62,.31],[29.5,26,1.2,-58,.55],[26.5,12.5,.85,118,.18],[17.5,33,.8,-104,.72],[34.5,17.5,.7,30,.86],[9.5,16.5,.65,-150,.47],[20,8.5,.6,-30,.64],[32,34.5,.6,160,.08],[37,28.5,.5,92,.38],[12.5,30.5,.45,-80,.93]];
+ const STOPS=[[0,1,'lavender'],[-42,.95,'sky'],[-88,.85,'glacier'],[-140,.8,'mint'],[-258,.85,'peach'],[-308,.95,'rose']],N=STOPS.length,wrap=a=>((a+180)%360+360)%360-180;
+ // paler through yellow and green, which otherwise turn to mud
+ const strong=h=>{h=-(((-h)%360+360)%360);for(let i=0;i<N;i++){const a=STOPS[i],b=i<N-1?STOPS[i+1]:[-360,1];if(h<=a[0]&&h>=b[0])return(a[1]+(b[1]-a[1])*(a[0]-h)/(a[0]-b[0]))*(1-.4*Math.exp(-(((h+208)/30)**2)))}return 1};
+ let at=STOPS.reduce((m,s,i)=>Math.abs(wrap(s[0]-ice.h))<Math.abs(wrap(STOPS[m][0]-ice.h))?i:m,0),to=null,hold=0,held=false,near=0,over=false,lit=0,was=0,raf=0,seen=true;
+ const say=()=>el.setAttribute('aria-label',`Change the colours of the site (now ${STOPS[at][2]})`);
+ const keep=()=>{try{at||ice.h?localStorage.setItem('ice',JSON.stringify({h:ice.h,s:ice.s})):localStorage.removeItem('ice')}catch{}};
+ const go=i=>{at=(i+N)%N;say();lit=1;if(quiet.matches){ice.h=wrap(STOPS[at][0]);ice.s=STOPS[at][1];ice.lay();keep();draw(0)}else{to=at;wake()}};
+ // like a real pulsing star: up quickly, down slowly
+ const beat=p=>{p-=Math.floor(p);return p<.16?Math.sin(p/.16*Math.PI/2):Math.pow(1-(p-.16)/.84,1.7)};
+ function draw(t){x.setTransform(3,0,0,3,0,0);x.clearRect(0,0,44,44);
+  for(const[X,Y,r,h,b]of S){const p=quiet.matches?.5:beat(t/(3.1+b*1.7)+b),g=Math.min(1,.68+.32*p+.25*near+.4*lit),c=ice.turn([200,174,252],ice.h+h+(quiet.matches?0:t*9),1.2).join(),R=r*(1.02+.3*p+.12*near+.3*lit);
+   const f=x.createRadialGradient(X,Y,0,X,Y,R*4.2);f.addColorStop(0,`rgba(${c},${.55*g})`);f.addColorStop(.35,`rgba(${c},${.17*g})`);f.addColorStop(1,`rgba(${c},0)`);x.fillStyle=f;x.beginPath();x.arc(X,Y,R*4.2,0,7);x.fill();
+   x.fillStyle=`rgba(${c},${g})`;x.beginPath();x.arc(X,Y,R,0,7);x.fill()}
+  }
+ function frame(now){raf=0;const dt=Math.min(.05,(now-was)/1000);if(!to&&to!==0&&!held&&!lit&&now-was<30){raf=requestAnimationFrame(frame);return}was=now;
+  near+=((over?1:0)-near)*Math.min(1,dt*7);lit=lit<.01?0:lit*Math.exp(-dt*2.2);
+  if(held){ice.h=wrap(ice.h-dt*62);ice.s=strong(ice.h);ice.lay();lit=Math.max(lit,.5)}
+  else if(to!==null){const a=wrap(STOPS[to][0]-ice.h),k=1-Math.exp(-dt*4.2);if(Math.abs(a)<.5){ice.h=wrap(STOPS[to][0]);ice.s=STOPS[to][1];to=null;ice.lay();keep()}else{ice.h=wrap(ice.h+a*k);ice.s+=((Math.abs(a)<14?STOPS[to][1]:strong(ice.h))-ice.s)*Math.min(1,k*2);ice.lay()}}
+  draw(now/1000);if(seen&&!quiet.matches)raf=requestAnimationFrame(frame)}
+ const wake=()=>{if(!raf&&seen&&!quiet.matches){was=performance.now();raf=requestAnimationFrame(frame)}};
+ let skip=false;
+ el.addEventListener('pointerdown',e=>{e.stopPropagation();skip=false;if(e.button||quiet.matches)return;hold=setTimeout(()=>{held=true;to=null;wake()},380)});
+ const drop=()=>{clearTimeout(hold);if(!held)return;held=false;skip=true;at=STOPS.reduce((m,s,i)=>Math.abs(wrap(s[0]-ice.h))<Math.abs(wrap(STOPS[m][0]-ice.h))?i:m,0);say();try{localStorage.setItem('ice',JSON.stringify({h:ice.h,s:ice.s}))}catch{}};
+ for(const t of['pointerup','pointercancel','pointerleave'])el.addEventListener(t,drop);el.addEventListener('contextmenu',e=>e.preventDefault());
+ el.addEventListener('click',()=>{if(skip){skip=false;return}go(at+1)});
+ el.addEventListener('pointerenter',e=>{over=e.pointerType!=='touch'});el.addEventListener('pointerleave',()=>{over=false});
+ el.addEventListener('keydown',e=>{const i={ArrowRight:at+1,ArrowLeft:at-1,Home:0,Escape:0}[e.key];if(i===undefined)return;e.preventDefault();e.stopPropagation();go(i)});
+ new IntersectionObserver(v=>{seen=v[0].isIntersecting;wake()}).observe(el);quiet.addEventListener('change',()=>{draw(0);wake()});say();draw(0);wake()}
 </script>
 </body></html>
