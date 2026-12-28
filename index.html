@@ -13,8 +13,8 @@ ice.mat=(h=ice.h,s=ice.s)=>{const a=h*Math.PI/180,c=Math.cos(a),n=Math.sin(a),L=
  T=[[L+c*(1-L)-n*L,M-c*M-n*M,K-c*K+n*(1-K)],[L-c*L+n*.143,M+c*(1-M)+n*.14,K-c*K-n*.283],[L-c*L-n*(1-L),M-c*M+n*M,K+c*(1-K)+n*K]].map(w=>w.map((v,k)=>Y[k]+(v-Y[k])*s)),N=[11,14,23];
  return T.map((w,i)=>[...w,N[i]-w[0]*N[0]-w[1]*N[1]-w[2]*N[2]])};
 ice.turn=(c,h,s)=>ice.mat(h,s).map(w=>Math.max(0,Math.min(255,Math.round(w[0]*c[0]+w[1]*c[1]+w[2]*c[2]+w[3]))));
-// only the sky takes the colour: the moon stays grey and the words stay as they are
-ice.lay=()=>{const e=document.documentElement,own=!ice.h&&ice.s===1;
+// the sky takes the colour, and her name (with the other lavender touches) follows it. The moon stays grey and the rest of the words stay as they are
+ice.lay=()=>{const e=document.documentElement,own=!ice.h&&ice.s===1;own?e.style.removeProperty('--lav'):e.style.setProperty('--lav',`rgb(${ice.turn([185,160,245])})`);
  const f=document.getElementById('icem');if(f)f.setAttribute('values',ice.mat().map(w=>w.slice(0,3).map(v=>v.toFixed(4)).join(' ')+' 0 '+(w[3]/255).toFixed(5)).join(' ')+' 0 0 0 1 0');
  own?e.style.removeProperty('--ice'):e.style.setProperty('--ice','url(#ice)')};
 ice.lay()</script>
