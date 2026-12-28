@@ -8,8 +8,8 @@
 <script>
 // ice.p: where the sky's colour is on its loop of stops (0 = her lavender, always the start)
 const ice={p:0};try{localStorage.removeItem('ice');sessionStorage.removeItem('ice')}catch{}
-// The colours in the paint, all of one lightness and one strength, so none is louder than another. [name, colour, how full]
-ice.stops=[['lavender',[185,160,245],.80],['blue',[106,169,255],.90],['glacier',[88,200,208],.76],['rose',[233,150,200],.78]];
+// The skies, in turn. [name, the colour her name wears, then: the light in the silver and the colour at its heart; or 'all', which colour is in the middle and how far it runs]
+ice.stops=[['lavender',[185,160,245],[192,162,255],[150,124,255]],['blue',[106,169,255],[104,172,255],[72,118,255]],['rose',[233,150,200],[255,142,208],[206,112,255]],['glacier',[88,200,208],[96,222,230],[70,164,255]],['every colour',[185,160,245],'all',1.15,2.5],['every colour, bluer',[106,169,255],'all',2.0,2.6]];
 // between two of them the two are blended, never turned through the hues that lie between: no orange, no lime
 ice.at=(p,f)=>{const n=ice.stops.length,q=((p%n)+n)%n,i=Math.floor(q)%n;return f(i,(i+1)%n,q-Math.floor(q))};
 ice.ink=p=>ice.at(p,(a,b,m)=>ice.stops[a][1].map((v,i)=>Math.round(v+(ice.stops[b][1][i]-v)*m)));
@@ -245,15 +245,26 @@ const STEPS=256,LUT=ROLE.map(r=>Float32Array.from({length:STEPS},(_,i)=>lerp(ler
 const INK=[[74,86,122],[104,118,158],[142,152,184],[176,176,210],[206,200,232],[238,238,248]];
 // Clouds use the moon's own inks, all but its white. White is for stars.
 const HAZE=INK.slice(0,5);
-// The same five steps of light, in every colour round the loop of stops (lavender, blue, glacier, rose), HUE_N steps to a stop.
-const HUE_N=10,HUE_ALL=HUE_N*ice.stops.length,HUES=Array.from({length:HUE_ALL},(_,n)=>{const p=n/HUE_N,t=ice.ink(p),y=.213*t[0]+.715*t[1]+.072*t[2],k=ice.at(p,(a,b,m)=>ice.stops[a][2]+(ice.stops[b][2]-ice.stops[a][2])*m);
- return HAZE.map(c=>{const l=.213*c[0]+.715*c[1]+.072*c[2];return c.map((v,i)=>Math.min(255,v+(t[i]/y*l-v)*k))})});
-// Where each colour lies: marbled, like paint poured into water. A place holds a position on the loop, counted from the colour that leads.
-const marble=(x,y,o)=>{const a=lump(x*.9+o,y*.9+3)-.5,b=lump(x*.9+5,y*.9+o)-.5,X=x+2.1*a,Y=y+2.1*b,c=lump(X*1.3+o+9,Y*1.3+1)-.5,d=lump(X*1.3+2,Y*1.3+o+4)-.5,n=.8*lump(X+1.1*c+o,Y+1.1*d+7)+.2*lump(X*2.3+3,Y*2.3+o);u=(ss(.20,.80,n)-.5)*2;return u>0?Math.pow(u,1.5)*1.4:-Math.pow(-u,1.5)*1.35};
+// Every sky has a row of FM inks, from one side of the paint to the other, each in the five steps of light.
+const FM=16,NV=ice.stops.length,HUES=[];
+{const luma=c=>.213*c[0]+.715*c[1]+.072*c[2],lin=(L,x)=>{x=Math.max(0,Math.min(L.length-1.0001,x));const i=x|0,m=x-i;return L[i].map((v,k)=>v+(L[i+1][k]-v)*m)},loop=[[233,150,200],[185,160,245],[106,169,255],[88,200,208]],SILVER=[202,206,222];
+ for(const S of ice.stops)for(let n=0;n<FM;n++){const f=n/(FM-1);HUES.push(HAZE.map((c,j)=>{const y=luma(c);
+  // all the colours: rose, lavender, blue and glacier lie side by side, and S.mix says where the middle is
+  if(S[2]==='all'){const t=lin(loop,S[3]+(f-.5)*S[4]),l=luma(t);return c.map((v,i)=>Math.min(255,v+(t[i]/l*y-v)*.84))}
+  // one colour: silver, then the colour comes alight in it, and deepens at its heart
+  const a=ss(.30,.60,f),b=ss(.70,1,f),t=S[2].map((v,i)=>v+(S[3][i]-v)*b),l=luma(t),top=Math.max(...t),g=Math.min(y*1.22/l,252/top),hot=j>2?(j-2)*7:0; // as bright as the hue itself can be, and never pushed off into another
+  return c.map((v,i)=>Math.min(255,SILVER[i]/206*y*(1-a)*1.10+(t[i]*g+hot)*a))}))}}
+// Where the paint lies: marbled, as if poured into water. -1 to 1.
+const marble=(x,y,o)=>{const a=lump(x*.9+o,y*.9+3)-.5,b=lump(x*.9+5,y*.9+o)-.5,X=x+2.1*a,Y=y+2.1*b,c=lump(X*1.3+o+9,Y*1.3+1)-.5,d=lump(X*1.3+2,Y*1.3+o+4)-.5;const n=.74*lump(X+1.1*c+o,Y+1.1*d+7)+.26*lump(X*2.3+3,Y*2.3+o),e=1-Math.min(1,Math.abs(lump(X*1.7+1.6*d+13,Y*1.7+1.6*c+o)-.5)*7);return Math.max(-1,Math.min(1,(ss(.22,.78,n)-.5)*2+.85*e*e*(1-ss(.5,.8,n))))}; // broad pools, with thin bright veins between them
 const grain=(i,j)=>{const q=Math.sin(i*127.1+j*311.7+74.7)*43758.5453;return q-Math.floor(q)-.5};
-const shade=(f,gr)=>{const n=Math.round(f*HUE_N+gr*2.2)%HUE_ALL;return n<0?n+HUE_ALL:n};
-let PAINT,GRAIN,LEAD,hueOf='';
-function hues(){PAINT=new Float32Array(NX*NY);GRAIN=new Float32Array(NX*NY);LEAD=new Float32Array(NX*NY).fill(((ice.p%4)+4)%4);const o=pick*37+11;for(let j=0,k=0;j<NY;j++)for(let i=0;i<NX;i++,k++){PAINT[k]=marble(i*P/215,j*P/215,o);GRAIN[k]=grain(i,j)}}
+const row=(f,gr)=>{const n=((f+1)*.5*(FM-1)+gr*1.7+.5)|0;return n<0?0:n>FM-1?FM-1:n};
+// a new sky spreads outward from the little stars that were pressed: each spot has its own moment to turn
+const moment=(x,y,gr)=>Math.max(.02,Math.min(.98,.07+.84*Math.min(1,Math.hypot(x-W+32,y-40)/(Math.hypot(W,H)*.92))+gr*.14));
+const which=(d,lead)=>{const v=Math.floor(lead+1-d);return v>=NV?v-NV:v},leading=()=>((ice.p%NV)+NV)%NV;
+let PAINT,GRAIN,MOMENT,STILL,hueOf='';
+function hues(){const n=NX*NY;PAINT=new Float32Array(n);GRAIN=new Float32Array(n);MOMENT=new Float32Array(n);const o=pick*37+11;for(let j=0,k=0;j<NY;j++)for(let i=0;i<NX;i++,k++){PAINT[k]=marble(i*P/160,j*P/160,o);GRAIN[k]=grain(i,j);MOMENT[k]=moment(i*P,j*P,GRAIN[k])}
+ // every sky gets its fair share: the paint is centred on the bright part of its own trail
+ const L=[],R=[],e=Math.min(NY,Math.ceil(H/P));for(let j=0;j<e;j+=2)for(let i=0;i<NX;i+=2){const k=j*NX+i;if(base[k]&&LA[k]<9&&LA[k]>-9)(i*P>W*.45?L:R).push(PAINT[k])}const A=L.length>40?L:R;if(A.length){A.sort((a,b)=>a-b);const c=.06-A[A.length>>1];for(let k=0;k<n;k++)PAINT[k]=Math.max(-1,Math.min(1,PAINT[k]+c))}}
 const rgb=c=>`rgb(${c})`;
 
 const cvS=$('sky'),cvT=$('stars'),cvM=$('moon'),xS=cvS.getContext('2d',{alpha:false}),xT=cvT.getContext('2d'),xM=cvM.getContext('2d');
@@ -275,7 +286,7 @@ function size(){const w=root.clientWidth,h=$('lv').clientHeight;if(!w||!h||(w===
  const mh=Math.ceil(oy+DATA.foot*sc);cvM.width=Math.round(w*dpr);cvM.height=Math.round(mh*dpr);cvM.style.height=mh+'px';body.style.setProperty('--foot',mh+'px');
  HH=Math.max(h,mh);for(const c of[cvS,cvT]){c.width=Math.round(w*dpr);c.height=Math.round(HH*dpr);c.style.height=HH+'px'}
  NX=Math.ceil(w/P);NY=Math.ceil(HH/P);const n=NX*NY,F=()=>new Float32Array(n);
- [base,mask,U,V,U2,V2,PR,DV,DX,DY,DX2,DY2,CX,CY,CX2,CY2,HEAT,HEAT2,WH,WV]=Array.from({length:20},F);keys=new Int16Array(n).fill(-1);
+ [base,mask,U,V,U2,V2,PR,DV,DX,DY,DX2,DY2,CX,CY,CX2,CY2,HEAT,HEAT2,WH,WV]=Array.from({length:20},F);keys=new Int32Array(n).fill(-1);STILL=new Int32Array(n).fill(-1);
  // one little picture per dot size and shade
  const a=document.createElement('canvas');a.width=pp*RS;a.height=pp*HAZE.length*HUES.length;const x=a.getContext('2d');x.fillStyle=NIGHT;x.fillRect(0,0,a.width,a.height);
  HUES.flat().forEach((c,j)=>{for(let i=1;i<RS;i++)dot(x,(i+.5)*pp,(j+.5)*pp,Math.min(i/(RS-1)*.56,.485)*pp,rgb(c.map(Math.round)))});sprites=a;
@@ -306,9 +317,9 @@ function lay(){const S=SKIES[pick],n=NX*NY,tall=W/H<1,k=P*S.deg*(tall?.9:1);deg=
     let x=((Math.atan2(d[1],d[0])/R+180)/D.st-.5+D.nx)%D.nx,y=(D.top-Math.asin(Math.max(-1,Math.min(1,d[2])))/R)/D.st-.5;y=y<0?0:y>D.ny-1.01?D.ny-1.01:y;const a=x|0,b=y|0,p=x-a,h=y-b,a1=(a+1)%D.nx,e=b*D.nx;
     const v0=(1-.62*ss(.992,.9985,(d[0]*K[0]+d[1]*K[1]+d[2]*K[2])))*((D.v[e+a]*(1-p)+D.v[e+a1]*p)*(1-h)+(D.v[e+D.nx+a]*(1-p)+D.v[e+D.nx+a1]*p)*h),cloud=Math.max(ss(.985,.995,d[0]*KA[0]+d[1]*KA[1]+d[2]*KA[2]),ss(.993,.998,d[0]*KB[0]+d[1]*KB[1]+d[2]*KB[2])),lit=quiet*(1-w+w*(.12+.88*edge)),la=Math.asin(Math.max(-1,Math.min(1,d[2])))/R;DUST[i2]=v0*lit;BG[i2]=thin(far(Math.atan2(d[1],d[0])/R,la)*(1-cloud),v0,Math.abs(la),(j+.5)*P/H)*lit;VEIL[i2]=veil}}}
  room=true}
-const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+function ss(a,b,x){x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)}
 let boxes=[];
-function clear(){room=false;calm=new Float32Array(NX*NY);dust=new Float32Array(NX*NY);const reach=W>700?115:58;const home=view==='home',u=P/8;
+function clear(){STILL.fill(-1);room=false;calm=new Float32Array(NX*NY);dust=new Float32Array(NX*NY);const reach=W>700?115:58;const home=view==='home',u=P/8;
  boxes=home?[...document.querySelectorAll('#name,#hi,nav a,#other')].map(e=>{const r=e.getBoundingClientRect(),y=e.id==='other'?0:scrollY;return[r.left,r.top+y,r.right,r.bottom+y]}):[];
 
  // Real stars, along the same trail. Each takes the place of one dot on the grid.
@@ -328,10 +339,10 @@ function clear(){room=false;calm=new Float32Array(NX*NY);dust=new Float32Array(N
 const samp=(A,x,y)=>{x=x<0?0:x>NX-1.001?NX-1.001:x;y=y<0?0:y>NY-1.001?NY-1.001:y;const i=x|0,j=y|0,a=x-i,b=y-j,k=j*NX+i;return(A[k]*(1-a)+A[k+1]*a)*(1-b)+(A[k+NX]*(1-a)+A[k+NX+1]*a)*b};
 const ptr={x:0,y:0,px:0,py:0,on:false,t:0},puffs=[];
 // ripples: a second, thinner layer on top of the current. They bend what is seen through them and catch a little light.
-function swell(cx,cy,rad,h){const R=Math.ceil(rad*2.6);for(let j=Math.max(J0+1,(cy-R)|0);j<Math.min(J1-1,cy+R);j++)for(let i=Math.max(1,(cx-R)|0);i<Math.min(NX-1,cx+R);i++){const k=j*NX+i,d=((i-cx)**2+(j-cy)**2)/(rad*rad);WH[k]+=h*(1-d)*Math.exp(-d)*base[k]}}
-function ripple(dt){const c=170*dt,f=Math.exp(-dt*1.15),q=Math.exp(-dt*.5);
+function swell(cx,cy,rad,h){rippling=1;const R=Math.ceil(rad*2.6);for(let j=Math.max(J0+1,(cy-R)|0);j<Math.min(J1-1,cy+R);j++)for(let i=Math.max(1,(cx-R)|0);i<Math.min(NX-1,cx+R);i++){const k=j*NX+i,d=((i-cx)**2+(j-cy)**2)/(rad*rad);WH[k]+=h*(1-d)*Math.exp(-d)*base[k]}}
+let rippling=0;function ripple(dt){if(!rippling)return;rippling=0;const c=170*dt,f=Math.exp(-dt*1.15),q=Math.exp(-dt*.5);
  for(let j=J0+1;j<J1-1;j++)for(let i=1;i<NX-1;i++){const k=j*NX+i,h=WH[k];if(!base[k])continue;WV[k]=(WV[k]+c*((base[k-1]?WH[k-1]:h)+(base[k+1]?WH[k+1]:h)+(base[k-NX]?WH[k-NX]:h)+(base[k+NX]?WH[k+NX]:h)-4*h))*f}
- for(let j=J0+1;j<J1-1;j++)for(let i=1;i<NX-1;i++){const k=j*NX+i;WH[k]=(WH[k]+WV[k]*dt)*q}}
+ for(let j=J0+1;j<J1-1;j++)for(let i=1;i<NX-1;i++){const k=j*NX+i;const h=WH[k]=(WH[k]+WV[k]*dt)*q;if(h>.0015||h<-.0015)rippling=1}if(!rippling){WH.fill(0);WV.fill(0)}}
 function push(cx,cy,fx,fy,rad,str){const R=Math.ceil(rad*2.6);for(let j=Math.max(J0+1,(cy-R)|0);j<Math.min(J1-1,cy+R);j++)for(let i=Math.max(1,(cx-R)|0);i<Math.min(NX-1,cx+R);i++){const k=j*NX+i,d=((i-cx)**2+(j-cy)**2)/(rad*rad),g=Math.exp(-d)*str*base[k];U[k]+=(fx-U[k])*g;V[k]+=(fy-V[k])*g}}
 // The hand does not touch the water directly. A broad soft brush follows it a little behind, and the water takes time to give way,
 // then keeps gliding after the hand has stopped.
@@ -347,19 +358,25 @@ function flow(dt){
  const a=time*.13;if(!still.matches){push(NX*(.70+.2*Math.sin(a)),J0+(J1-J0)*(.30+.2*Math.sin(a*2.3)),2.6*Math.cos(a),2*Math.cos(a*2.3),13,.03);push(NX*(.62-.25*Math.sin(a*.7+1)),J0+(J1-J0)*(.34+.24*Math.cos(a*1.3)),-2*Math.cos(a*.7+1),-2*Math.sin(a*1.3),12,.03)}
  for(let i=puffs.length;i--;){const q=puffs[i];if(!q.a)swell(q.x,q.y,3.4,-1.5);q.a+=dt;if(q.a>.7){puffs.splice(i,1);continue}const R=9;for(let j=-R;j<=R;j++)for(let i2=-R;i2<=R;i2++){const x=(q.x|0)+i2,y=(q.y|0)+j;if(x<1||y<1||x>=NX-1||y>=NY-1)continue;const k=y*NX+x,d=Math.hypot(i2,j)+.5,g=Math.exp(-d*d/30)*base[k]*dt*34;U[k]+=(i2*.6-j*1.3)/d*g;V[k]+=(j*.6+i2*1.3)/d*g}}
  ripple(dt);
- const damp=Math.exp(-dt*.42);
- for(let j=J0,k=J0*NX;j<J1;j++)for(let i=0;i<NX;i++,k++){const e=i&&j>J0&&i<NX-1&&j<J1-1&&base[k];U2[k]=e?samp(U,i-U[k]*dt,j-V[k]*dt)*damp:0;V2[k]=e?samp(V,i-U[k]*dt,j-V[k]*dt)*damp:0}
+ const damp=Math.exp(-dt*.42),nx1=NX-1.001,ny1=NY-1.001,j0=J0,j1=J1,W_=NX;let iA=W_,iB=0,jA=j1,jB=0;
+ for(let j=j0,k=j0*W_;j<j1;j++)for(let i=0;i<W_;i++,k++){const u=U[k],v=V[k];if(!(i&&j>j0&&i<W_-1&&j<j1-1&&base[k])||u*u+v*v<1e-5){U2[k]=V2[k]=0;continue}if(i<iA)iA=i;if(i>iB)iB=i;if(j<jA)jA=j;jB=j;
+  let x=i-u*dt,y=j-v*dt;x=x<0?0:x>nx1?nx1:x;y=y<0?0:y>ny1?ny1:y;const a=x|0,b=y|0,p=x-a,q=y-b,n=b*W_+a,w0=(1-p)*(1-q)*damp,w1=p*(1-q)*damp,w2=(1-p)*q*damp,w3=p*q*damp;U2[k]=U[n]*w0+U[n+1]*w1+U[n+W_]*w2+U[n+W_+1]*w3;V2[k]=V[n]*w0+V[n+1]*w1+V[n+W_]*w2+V[n+W_+1]*w3}
  [U,U2]=[U2,U];[V,V2]=[V2,V];
+ iA=Math.max(1,iA-3);iB=Math.min(W_-1,iB+4);jA=Math.max(j0+1,jA-3);jB=Math.min(j1-1,jB+4);
  // keep the little eddies spinning
- for(let j=J0+1;j<J1-1;j++)for(let i=1;i<NX-1;i++){const k=j*NX+i;U2[k]=V[k+1]-V[k-1]-U[k+NX]+U[k-NX]}
- for(let j=J0+2;j<J1-2;j++)for(let i=2;i<NX-2;i++){const k=j*NX+i;if(!base[k])continue;const gx=Math.abs(U2[k+1])-Math.abs(U2[k-1]),gy=Math.abs(U2[k+NX])-Math.abs(U2[k-NX]),n=Math.hypot(gx,gy)+.02,c=U2[k]*dt*1.5;U[k]+=gy/n*c;V[k]-=gx/n*c}
- for(let j=J0+1;j<J1-1;j++)for(let i=1;i<NX-1;i++){const k=j*NX+i;DV[k]=.5*(U[k+1]-U[k-1]+V[k+NX]-V[k-NX])}
- for(let n=0;n<14;n++)for(let j=J0+1;j<J1-1;j++)for(let i=1;i<NX-1;i++){const k=j*NX+i;PR[k]+=1.5*((PR[k-1]+PR[k+1]+PR[k-NX]+PR[k+NX]-DV[k])*.25-PR[k])}
- for(let j=J0+1;j<J1-1;j++)for(let i=1;i<NX-1;i++){const k=j*NX+i;if(!base[k]){U[k]=V[k]=0;continue}U[k]-=.5*(PR[k+1]-PR[k-1]);V[k]-=.5*(PR[k+NX]-PR[k-NX])}
- // what gets carried is the picture itself; it slowly finds its way home
- const settle=Math.exp(-dt*.022),heal=Math.exp(-dt*.13),cool=Math.exp(-dt*.7);
- for(let j=J0,k=J0*NX;j<J1;j++)for(let i=0;i<NX;i++,k++){const u=U[k],v=V[k];if(u*u+v*v<1e-4){CX2[k]=CX[k]*settle;CY2[k]=CY[k]*settle}else{const x=i-u*dt,y=j-v*dt;let a=(samp(CX,x,y)-u*dt)*settle,b=(samp(CY,x,y)-v*dt)*settle;const l=Math.hypot(a,b);if(l>75){a*=75/l;b*=75/l}CX2[k]=a;CY2[k]=b}if(u*u+v*v<1e-6&&DX[k]*DX[k]+DY[k]*DY[k]<1e-6){DX2[k]=DY2[k]=0;HEAT2[k]=HEAT[k]*cool;continue}
-  const x=i-u*dt,y=j-v*dt;let a=(samp(DX,x,y)-u*dt)*heal,b=(samp(DY,x,y)-v*dt)*heal;const l=Math.hypot(a,b);if(l>42){a*=42/l;b*=42/l}DX2[k]=a;DY2[k]=b;HEAT2[k]=Math.max(samp(HEAT,x,y)*cool,ss(5,26,Math.hypot(u,v)))}
+ for(let j=jA;j<jB;j++)for(let i=iA,k=j*W_+iA;i<iB;i++,k++){const c=V[k+1]-V[k-1]-U[k+W_]+U[k-W_];U2[k]=c<0?-c:c;V2[k]=c}
+ for(let j=jA+1;j<jB-1;j++)for(let i=iA+1,k=j*W_+iA+1;i<iB-1;i++,k++){const c0=V2[k];if(c0<.002&&c0>-.002||!base[k])continue;const gx=U2[k+1]-U2[k-1],gy=U2[k+W_]-U2[k-W_],c=c0*dt*1.5/(Math.sqrt(gx*gx+gy*gy)+.02);U[k]+=gy*c;V[k]-=gx*c}
+ let any=0;for(let j=jA;j<jB;j++)for(let i=iA,k=j*W_+iA;i<iB;i++,k++){const d=.5*(U[k+1]-U[k-1]+V[k+W_]-V[k-W_]);DV[k]=d;if(d>.004||d<-.004)any=1}
+ if(any)for(let n=0;n<9;n++)for(let j=jA;j<jB;j++)for(let i=iA,k=j*W_+iA;i<iB;i++,k++)PR[k]+=1.6*((PR[k-1]+PR[k+1]+PR[k-W_]+PR[k+W_]-DV[k])*.25-PR[k]);
+ for(let j=jA;j<jB;j++)for(let i=iA,k=j*W_+iA;i<iB;i++,k++){if(!base[k]){U[k]=V[k]=0;continue}U[k]-=.5*(PR[k+1]-PR[k-1]);V[k]-=.5*(PR[k+W_]-PR[k-W_])}
+ // What is carried is the picture itself, and it slowly finds its way home. The colour goes with it, and finds its way home far more slowly.
+ const heal=Math.exp(-dt*.13),settle=Math.exp(-dt*.022),cool=Math.exp(-dt*.7),pull=(a,b,m)=>{const l=a*a+b*b;return l>m*m?m/Math.sqrt(l):1};
+ for(let j=j0,k=j0*W_;j<j1;j++)for(let i=0;i<W_;i++,k++){const u=U[k],v=V[k],s2=u*u+v*v;
+  if(s2<4e-4){const a=DX[k]*heal,b=DY[k]*heal;if(a*a+b*b<1e-4)DX2[k]=DY2[k]=0;else{DX2[k]=a;DY2[k]=b}CX2[k]=CX[k]*settle;CY2[k]=CY[k]*settle;const h=HEAT[k]*cool;HEAT2[k]=h<.002?0:h;continue}
+  const ud=u*dt,vd=v*dt;let x=i-ud,y=j-vd;x=x<0?0:x>nx1?nx1:x;y=y<0?0:y>ny1?ny1:y;const a=x|0,b=y|0,p=x-a,q=y-b,n=b*W_+a,n1=n+W_,w0=(1-p)*(1-q),w1=p*(1-q),w2=(1-p)*q,w3=p*q;
+  let dx=(DX[n]*w0+DX[n+1]*w1+DX[n1]*w2+DX[n1+1]*w3-ud)*heal,dy=(DY[n]*w0+DY[n+1]*w1+DY[n1]*w2+DY[n1+1]*w3-vd)*heal,cx=(CX[n]*w0+CX[n+1]*w1+CX[n1]*w2+CX[n1+1]*w3-ud)*settle,cy=(CY[n]*w0+CY[n+1]*w1+CY[n1]*w2+CY[n1+1]*w3-vd)*settle;
+  const l=pull(dx,dy,42),m=pull(cx,cy,75);DX2[k]=dx*l;DY2[k]=dy*l;CX2[k]=cx*m;CY2[k]=cy*m;
+  const h=(HEAT[n]*w0+HEAT[n+1]*w1+HEAT[n1]*w2+HEAT[n1+1]*w3)*cool,g=s2>25?ss(5,26,Math.sqrt(s2)):0;HEAT2[k]=h>g?h:g}
  [DX,DX2]=[DX2,DX];[DY,DY2]=[DY2,DY];[CX,CX2]=[CX2,CX];[CY,CY2]=[CY2,CY];[HEAT,HEAT2]=[HEAT2,HEAT]}
 // ---------- the opening ----------
 // The finished picture is the only artwork. It is kept once, whole, and every dot of it is given a light of its own, 0 to 1,
@@ -521,20 +538,24 @@ function drift(dt){spin.a=Math.min(1,spin.a+dt/2.6);const e=ss(0,1,spin.a),w=Mat
 // ---------- drawing: only dots that changed are redrawn ----------
 let mx=1;
 const far=(lo,la)=>{const{v,nx,ny}=DATA.wide;let x=((lo+180)/360*nx-.5)%nx;if(x<0)x+=nx;let y=(90-la)/180*ny-.5;y=y<0?0:y>ny-1.01?ny-1.01:y;const a=x|0,b=y|0,p=x-a,q=y-b,c=(a+1)%nx,k=b*nx;return(v[k+a]*(1-p)+v[k+c]*p)*(1-q)+(v[k+nx+a]*(1-p)+v[k+nx+c]*p)*q};
-let TX=null;const tideX=a=>{if(!TX||TX.length!==NX*2)TX=new Float32Array(NX*2);for(let i=0;i<NX;i++){TX[i*2]=Math.sin(i*P/260-a);TX[i*2+1]=Math.cos(i*P/260-a)}return TX};
-function clouds(){{const w=pick+' '+NX+' '+NY;if(hueOf!==w){hueOf=w;hues()}}const{v,low,rock,nx,ny,st,top}=DATA.strip.sky;if(!v)return;const o0=540/st-.5,Y1=ny-1.001,ca=Math.cos(SKIES[pick].turn)*P/deg,sa=Math.sin(SKIES[pick].turn)*P/deg;
- let q,a,a1,fx,fy;const at_=(lo,la)=>{let x=(o0+lo/st)%nx;if(x<0)x+=nx;let y=(top-la)/st-.5;y=y<0?0:y>Y1?Y1:y;a=x|0;const b=y|0;fx=x-a;fy=y-b;a1=(a+1)%nx;q=b*nx},get=A=>(A[q+a]*(1-fx)+A[q+a1]*fx)*(1-fy)+(A[q+nx+a]*(1-fx)+A[q+nx+a1]*fx)*fy;
- const lead=((ice.p%4)+4)%4,ta=time*.11,turn=still.matches?-1:tick&3,TI=tideX(ta);for(let j=J0,k=J0*NX;j<J1;j++){const tc=Math.cos(j*P/210+ta*.7),tn=Math.sin(j*P/210+ta*.7);for(let i=0;i<NX;i++,k++){let key=0;if(turn<0||((i*3+j)&3)===turn)LEAD[k]=lead;const m=mask[k]*fade;
-  if(m>.02){
-   // glow and hollows are carried together, and seen through the ripples
-   let lo_=LO[k],la_=LA[k];const e=i&&i<NX-1&&j>J0&&j<J1-1,sx=e?WH[k+1]-WH[k-1]:0,sy=e?WH[k+NX]-WH[k-NX]:0,ax=DX[k]-Math.max(-3,Math.min(3,sx*3)),ay=DY[k]-Math.max(-3,Math.min(3,sy*3));
-   if(ax*ax+ay*ay>1e-4){lo_+=ax*ca+ay*sa;la_+=ax*sa-ay*ca}const off=ax*ax+ay*ay>1e-4;let val=0,rok=0,near_=0;if(la_<29&&la_>-29){at_(lo_,la_);const f=la_>24||la_<-24?ss(29,24,Math.abs(la_)):1;val=get(v)*f;rok=get(rock)*f;near_=low[q+a]*f}
-   let g=val*(1+Math.max(-.3,Math.min(.45,-(sx*.5+sy*.8)))+.10*HEAT[k]);
-   const hot=HEAT[k],rk=1-(1-rok)*(1-.18*hot*hot*(3-2*hot)),wx=i+DX[k],wy=j+DY[k];g*=1-rk;g=Math.pow(g,.80)*1.04*m;if(g>.012&&g<.62){const c=off?samp(VEIL,i+ax,j+ay):VEIL[k];g*=c+(1-c)*ss(.36,.62,g)}
-   const b=(off?samp(BG,i+ax,j+ay):BG[k])*dust[k]*(.55+.45*m)*fade*(1-.9*rk*(1-LOW[k]))*(1+LOW[k]*(Math.max(-.3,Math.min(.45,-(sx*.5+sy*.8)))+.10*HEAT[k]));if(b>g)g=b;
-   {let q=k;if(off){const x=i+ax+.5|0,y=j+ay+.5|0;q=(y<0?0:y>=NY?NY-1:y)*NX+(x<0?0:x>=NX?NX-1:x)}const n=DUST[q]*.45;if(n>near_)near_=n}
-   if(g>.012){const r=LUT[(j&1)*2+(i&1)][Math.min(STEPS-1,(g/1.05*(STEPS-1))|0)],s=Math.round(r/.56*(RS-1));if(s>3){let c=(.40+r*7.0+2.6*(near_*m-.32))|0;c=c<0?0:c>4?4:c;if(r<.10&&c>1)c=1;const cx_=CX[k],cy_=CY[k],f=cx_*cx_+cy_*cy_>.04?samp(PAINT,i+cx_,j+cy_):PAINT[k];key=s+(c+5*shade(f+LEAD[k]+.32*(TI[i*2]*tc+TI[i*2+1]*tn),GRAIN[k]))*RS}}}
-  if(key!==keys[k]){keys[k]=key;xS.drawImage(sprites,(key%RS)*pp,((key/RS)|0)*pp,pp,pp,i*pp,j*pp,pp,pp)}}}}
+let TX=null;const P80=Float32Array.from({length:2049},(_,i)=>Math.pow(i/2048*1.5,.80)*1.04);
+function clouds(){{const w=pick+' '+NX+' '+NY;if(hueOf!==w){hueOf=w;hues();STILL.fill(-1)}}const{v,low,rock,nx,ny,st,top}=DATA.strip.sky;if(!v)return;const o0=540/st-.5,Y1=ny-1.001,ca=Math.cos(SKIES[pick].turn)*P/deg,sa=Math.sin(SKIES[pick].turn)*P/deg,W_=NX,nx1=NX-1.001,ny1=NY-1.001,full=fade>=1,lead=leading(),ta=time*.11,wet=rippling;
+ if(!full)STILL.fill(-1);if(!TX||TX.length!==W_*2)TX=new Float32Array(W_*2);for(let i=0;i<W_;i++){TX[i*2]=Math.sin(i*P/260-ta);TX[i*2+1]=Math.cos(i*P/260-ta)}
+ for(let j=J0,k=J0*W_;j<J1;j++){const tc=Math.cos(j*P/210+ta*.7)*.16,tn=Math.sin(j*P/210+ta*.7)*.16;for(let i=0;i<W_;i++,k++){let key=0;const m=mask[k]*fade;
+  if(m>.02){const dx=DX[k],dy=DY[k],hot=HEAT[k],e=wet&&i&&i<W_-1&&j>J0&&j<J1-1,sx=e?WH[k+1]-WH[k-1]:0,sy=e?WH[k+W_]-WH[k-W_]:0,calm_=!dx&&!dy&&!hot&&!sx&&!sy;
+   let kk=calm_?STILL[k]:-1;
+   if(kk<0){// glow and hollows are carried together, and seen through the ripples
+    let lo_=LO[k],la_=LA[k];const ax=dx-(sx>1?3:sx<-1?-3:sx*3),ay=dy-(sy>1?3:sy<-1?-3:sy*3),off=ax*ax+ay*ay>1e-4;let val=0,rok=0,near_=0,ve=VEIL[k],bg=BG[k],du=DUST[k];
+    if(off){lo_+=ax*ca+ay*sa;la_+=ax*sa-ay*ca;let x=i+ax,y=j+ay;x=x<0?0:x>nx1?nx1:x;y=y<0?0:y>ny1?ny1:y;const a=x|0,b=y|0,p=x-a,q=y-b,n=b*W_+a,w0=(1-p)*(1-q),w1=p*(1-q),w2=(1-p)*q,w3=p*q;ve=VEIL[n]*w0+VEIL[n+1]*w1+VEIL[n+W_]*w2+VEIL[n+W_+1]*w3;bg=BG[n]*w0+BG[n+1]*w1+BG[n+W_]*w2+BG[n+W_+1]*w3;du=DUST[(q>.5?b+1:b)*W_+(p>.5?a+1:a)]}
+    if(la_<29&&la_>-29){let x=(o0+lo_/st)%nx;if(x<0)x+=nx;let y=(top-la_)/st-.5;y=y<0?0:y>Y1?Y1:y;const a=x|0,b=y|0,fx=x-a,fy=y-b,a1=a+1===nx?0:a+1,q=b*nx,w0=(1-fx)*(1-fy),w1=fx*(1-fy),w2=(1-fx)*fy,w3=fx*fy,f=la_>24||la_<-24?ss(29,24,la_<0?-la_:la_):1;val=(v[q+a]*w0+v[q+a1]*w1+v[q+nx+a]*w2+v[q+nx+a1]*w3)*f;rok=(rock[q+a]*w0+rock[q+a1]*w1+rock[q+nx+a]*w2+rock[q+nx+a1]*w3)*f;near_=low[q+a]*f}
+    let li=-(sx*.5+sy*.8);li=(li<-.3?-.3:li>.45?.45:li)+.10*hot;const rk=1-(1-rok)*(1-.18*hot*hot*(3-2*hot));
+    let g=val*(1+li)*(1-rk);g=g<=0?0:(g>=1.5?Math.pow(g,.8)*1.04:P80[(g*1365.3333+.5)|0])*m;if(g>.012&&g<.62)g*=ve+(1-ve)*ss(.36,.62,g);
+    const b=bg*dust[k]*(.55+.45*m)*fade*(1-.9*rk*(1-LOW[k]))*(1+LOW[k]*li);if(b>g)g=b;const n=du*.45;if(n>near_)near_=n;kk=0;
+    if(g>.012){const t=(g/1.05*(STEPS-1))|0,r=LUT[(j&1)*2+(i&1)][t>STEPS-1?STEPS-1:t],s=Math.round(r/.56*(RS-1));if(s>3){let c=(.40+r*7.0+2.6*(near_*m-.32))|0;c=c<0?0:c>4?4:c;if(r<.10&&c>1)c=1;kk=s+c*RS}}
+    if(calm_&&full)STILL[k]=kk}
+   if(kk){const cx=CX[k],cy=CY[k];let f=PAINT[k];if(cx*cx+cy*cy>.04){let x=i+cx,y=j+cy;x=x<0?0:x>nx1?nx1:x;y=y<0?0:y>ny1?ny1:y;const a=x|0,b=y|0,p=x-a,q=y-b,n=b*W_+a;f=(PAINT[n]*(1-p)+PAINT[n+1]*p)*(1-q)+(PAINT[n+W_]*(1-p)+PAINT[n+W_+1]*p)*q}
+    key=kk+5*RS*(which(MOMENT[k],lead)*FM+row(f+TX[i*2]*tc+TX[i*2+1]*tn,GRAIN[k]))}}
+  if(key!==keys[k]){const o=keys[k],w=key-o;if((w===1||w===-1)&&o>0&&key>0&&full&&(key%RS)>12)continue;keys[k]=key;xS.drawImage(sprites,(key%RS)*pp,((key/RS)|0)*pp,pp,pp,i*pp,j*pp,pp,pp)}}}}
 // Stars: a pinprick of white and the glow around it. Never a shape.
 let glint=null,gs=0,calm=null,dust=null; // calm: how much light the words allow at each spot
 function lamp(){gs=dpr;const R=Math.ceil(7*dpr),c=document.createElement('canvas');c.width=c.height=R*2;const x=c.getContext('2d'),g=x.createRadialGradient(R,R,0,R,R,R);g.addColorStop(0,'rgba(214,208,255,.62)');g.addColorStop(.18,'rgba(190,186,250,.26)');g.addColorStop(.5,'rgba(150,158,230,.07)');g.addColorStop(1,'rgba(140,150,220,0)');x.fillStyle=g;x.fillRect(0,0,R*2,R*2);glint=c}
@@ -554,8 +575,8 @@ const SHEETS={
  contact:[4,17,18,-.20]};     // Ophiuchus and Scorpius
 const cvH=$('sheet'),xH=cvH.getContext('2d',{alpha:false});let sheetOf='',dots=[],over_=null,plate=null,paintedAt=-1;
 // only the dots whose colour has changed are painted again
-function dye(fresh){const lead=((ice.p%4)+4)%4;if(!fresh&&lead===paintedAt)return;paintedAt=lead;if(fresh){plate=document.createElement('canvas');plate.width=cvH.width;plate.height=cvH.height;const x=plate.getContext('2d',{alpha:false});x.fillStyle=NIGHT;x.fillRect(0,0,plate.width,plate.height)}const x=plate.getContext('2d',{alpha:false});
- for(let n=0;n<dots.length;n+=7){const c=shade(dots[n+4]+lead,dots[n+5]);if(c===dots[n+6])continue;dots[n+6]=c;x.drawImage(sprites,dots[n+2]*pp,(dots[n+3]+5*c)*pp,pp,pp,dots[n]*pp,dots[n+1]*pp,pp,pp)}
+function dye(fresh){const lead=leading();if(!fresh&&lead===paintedAt)return;paintedAt=lead;if(fresh){plate=document.createElement('canvas');plate.width=cvH.width;plate.height=cvH.height;const x=plate.getContext('2d',{alpha:false});x.fillStyle=NIGHT;x.fillRect(0,0,plate.width,plate.height)}const x=plate.getContext('2d',{alpha:false});
+ for(let n=0;n<dots.length;n+=7){const c=which(dots[n+5],lead);if(c===dots[n+6])continue;dots[n+6]=c;x.drawImage(sprites,dots[n+2]*pp,(dots[n+3]+5*(c*FM+dots[n+4]))*pp,pp,pp,dots[n]*pp,dots[n+1]*pp,pp,pp)}
  xH.drawImage(plate,0,0);xH.drawImage(over_,0,0)}
 const H_=()=>H;
 function sheet(){const page=kind(view),list=view==='projects',tall=list?Math.max(H_(),Math.ceil(document.querySelector('main').getBoundingClientRect().bottom+scrollY)):H_(),id=view+W+' '+tall+' '+dpr;if(!DATA.dust.v)return;if(id===sheetOf)return dye();const first=sheetOf==='';sheetOf=id;
@@ -573,7 +594,7 @@ function sheet(){const page=kind(view),list=view==='projects',tall=list?Math.max
   let a=((Math.atan2(d[1],d[0])/R+180)/D.st-.5+D.nx)%D.nx,b=(D.top-Math.asin(Math.max(-1,Math.min(1,d[2])))/R)/D.st-.5;b=b<0?0:b>D.ny-1.01?D.ny-1.01:b;const i0=a|0,j0=b|0,p=a-i0,r=b-j0,i1=(i0+1)%D.nx,e=j0*D.nx,w=(D.v[e+i0]*(1-p)+D.v[e+i1]*p)*(1-r)+(D.v[e+D.nx+i0]*(1-p)+D.v[e+D.nx+i1]*p)*r;
   const g=(.03+1.12*Math.pow(w,1.25))*calmAt(x,y);if(g<.012)continue;
   const s=Math.round(LUT[(j&1)*2+(i&1)][Math.min(STEPS-1,(g/1.05*(STEPS-1))|0)]/.56*(RS-1));if(s<4)continue;
-  dots.push(i,j,s,Math.min(3,g*5.5|0),marble(x/215,y/215,o),grain(i,j),-1)}
+  dots.push(i,j,s,Math.min(3,g*5.5|0),row(marble(x/160,y/160,o),grain(i,j)),moment(x,y,grain(i,j)),-1)}
  // the chart's lines and stars lie on a sheet of their own, over the dust
  over_=document.createElement('canvas');over_.width=cvH.width;over_.height=cvH.height;const xH=over_.getContext('2d');
  // the lines of the chart: every fifteen degrees, as fine dots
@@ -584,7 +605,7 @@ function sheet(){const page=kind(view),list=view==='projects',tall=list?Math.max
  for(const[lo,la,b]of DATA.stars){if(n>=most)break;const z=put(lo,la);if(!z||z[0]<0||z[1]<0||z[0]>W||z[1]>H)continue;n++;const x=((z[0]/P|0)+.5)*pp,y=((z[1]/P|0)+.5)*pp,l=calmAt(z[0],z[1])*(.35+.65*b);xH.globalAlpha=Math.min(1,l*.75);xH.drawImage(glint,x-G,y-G);xH.globalAlpha=Math.min(1,l*1.1);dot(xH,x,y,(.075+.10*b)*pp,'#e6e2fb')}
  dye(true);
  if(!still.matches)cvH.animate([{opacity:0},{opacity:.5}],{duration:first?600:420,easing:'ease-out'})}
-let seen=0,slow=16,was=0,tick=0; // on a slow machine the stars are redrawn every other frame
+let seen=0,slow=16,was=0,tick=0,owed=0; // on a slow machine the stars are redrawn every other frame
 function frame(now){raf=0;if(!ready)return;size();if(!W)return;const quiet=still.matches,dt=Math.min((now-last)/1000||.016,.033);last=now;
  span();
  if(view!=='home'){if(film.on)over();if(!W)return;sheet();body.dataset.ready='1';return}
@@ -592,8 +613,8 @@ function frame(now){raf=0;if(!ready)return;size();if(!W)return;const quiet=still
  if(film.on){reel(film.fresh?0:Math.min((now-was)/1000||0,.034));was=now;body.dataset.ready='1';raf=requestAnimationFrame(frame);return}
  if(want>=0){fade=quiet?0:Math.max(0,fade-dt*2.6);if(!fade){pick=want;want=-1;DX.fill(0);DY.fill(0);CX.fill(0);CY.fill(0);WH.fill(0);WV.fill(0);keep();lay();clear()}}else if(fade<1)fade=quiet?1:Math.min(1,fade+dt*1.7);
  // with reduced motion nothing moves by itself, but the sky still answers a hand and then settles
- const touched=now-ptr.t<9000&&ptr.on||puffs.length>0;if(!quiet)time+=dt;if(!quiet||touched)flow(dt);
- slow=slow*.95+(now-was)*.05;was=now;tick++;clouds();if(!quiet)drift(dt);if(slow<26||tick&1||fade<1)twinkle();body.dataset.ready='1';
+ const touched=now-ptr.t<9000&&ptr.on||puffs.length>0;if(!quiet)time+=dt;owed+=dt;const busy=touched&&now-ptr.t<2500||rippling||leading()%1||want>=0||fade<1,mine=busy||tick&1;if((!quiet||touched)&&mine){flow(Math.min(owed,.04));owed=0}
+ slow=slow*.95+(now-was)*.05;was=now;tick++;if(busy||!mine||quiet)clouds();if(!quiet)drift(dt);if(tick&1||fade<1||quiet)twinkle();body.dataset.ready='1';
  if(!quiet||touched||want>=0||fade<1)raf=requestAnimationFrame(frame)}
 function wake(){if(ready&&!raf)raf=requestAnimationFrame(frame)}
 ice.turned=wake;
@@ -612,22 +633,22 @@ document.fonts&&document.fonts.ready.then(()=>{room=true;wake()});
 <script>
 {const el=document.getElementById('hue'),x=el.firstChild.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion:reduce)');
  // x, y, size, own colour (stops on from the sky's), own beat. A loose pinch, no figure.
- const S=[[22.5,19.5,1.55,0,0],[14,24.5,1.05,1,.31],[29.5,26,1.2,3,.55],[26.5,12.5,.85,2.05,.18],[17.5,33,.8,0.9,.72],[34.5,17.5,.7,3.1,.86],[9.5,16.5,.65,1.95,.47],[20,8.5,.6,0.1,.64],[32,34.5,.6,2.9,.08],[37,28.5,.5,1.1,.38],[12.5,30.5,.45,2,.93]];
- const N=ice.stops.length;
+ const S=[[22.5,19.5,1.55,0,0],[14,24.5,1.05,1,.31],[29.5,26,1.2,2,.55],[26.5,12.5,.85,3,.18],[17.5,33,.8,1,.72],[34.5,17.5,.7,0,.86],[9.5,16.5,.65,2,.47],[20,8.5,.6,3,.64],[32,34.5,.6,1,.08],[37,28.5,.5,2,.38],[12.5,30.5,.45,0,.93]];
+ const N=ice.stops.length,tint=p=>{const i=Math.floor(p)%4,m=p-Math.floor(p),a=ice.stops[i][1],b=ice.stops[(i+1)%4][1];return a.map((v,k)=>Math.round(v+(b[k]-v)*m))};
  let at=0,to=null,hold=0,held=false,near=0,over=false,lit=0,was=0,raf=0,seen=true;
  const say=()=>el.setAttribute('aria-label',`Change the colours of the sky (now ${ice.stops[at][0]})`);
  const go=(i,by)=>{at=(i+N)%N;say();lit=1;if(quiet.matches){ice.p=at;ice.lay();draw(0)}else{const d=((at-ice.p)%N+N)%N;to=ice.p+(d>N/2||by<0&&d>=N/2?d-N:d);wake()}};
  // like a real pulsing star: up quickly, down slowly
  const beat=p=>{p-=Math.floor(p);return p<.16?Math.sin(p/.16*Math.PI/2):Math.pow(1-(p-.16)/.84,1.7)};
  function draw(t){x.setTransform(3,0,0,3,0,0);x.clearRect(0,0,44,44);
-  for(const[X,Y,r,h,b]of S){const p=quiet.matches?.5:beat(t/(3.1+b*1.7)+b),g=Math.min(1,.68+.32*p+.25*near+.4*lit),c=ice.ink(ice.p+h+(quiet.matches?0:t*.11)).join(),R=r*(1.02+.3*p+.12*near+.3*lit);
+  for(const[X,Y,r,h,b]of S){const p=quiet.matches?.5:beat(t/(3.1+b*1.7)+b),g=Math.min(1,.68+.32*p+.25*near+.4*lit),c=tint(h+(quiet.matches?0:t*.11)).join(),R=r*(1.02+.3*p+.12*near+.3*lit);
    const f=x.createRadialGradient(X,Y,0,X,Y,R*4.2);f.addColorStop(0,`rgba(${c},${.55*g})`);f.addColorStop(.35,`rgba(${c},${.17*g})`);f.addColorStop(1,`rgba(${c},0)`);x.fillStyle=f;x.beginPath();x.arc(X,Y,R*4.2,0,7);x.fill();
    x.fillStyle=`rgba(${c},${g})`;x.beginPath();x.arc(X,Y,R,0,7);x.fill()}
   }
  function frame(now){raf=0;const dt=Math.min(.05,(now-was)/1000);if(!to&&to!==0&&!held&&!lit&&now-was<30){raf=requestAnimationFrame(frame);return}was=now;
   near+=((over?1:0)-near)*Math.min(1,dt*7);lit=lit<.01?0:lit*Math.exp(-dt*2.2);
-  if(held){ice.p+=dt*.75;ice.lay();lit=Math.max(lit,.5)}
-  else if(to!==null){const a=to-ice.p;if(Math.abs(a)<.006){ice.p=at;to=null}else ice.p+=a*(1-Math.exp(-dt*4.2));ice.lay()}
+  if(held){ice.p+=dt*.6;ice.lay();lit=Math.max(lit,.5)}
+  else if(to!==null){const a=to-ice.p;if(Math.abs(a)<.004){ice.p=at;to=null}else ice.p+=Math.sign(a)*Math.min(Math.abs(a),dt*(.25+1.9*Math.min(1.6,Math.abs(a))));ice.lay()}
   draw(now/1000);if(seen&&!quiet.matches)raf=requestAnimationFrame(frame)}
  const wake=()=>{if(!raf&&seen&&!quiet.matches){was=performance.now();raf=requestAnimationFrame(frame)}};
  let skip=false;
