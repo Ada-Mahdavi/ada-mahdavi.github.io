@@ -7,7 +7,7 @@
 <meta property="og:image" content="https://ada-mahdavi.github.io/img/share.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0b0e17">
 <script>
 // ice: how far the colours are turned (degrees, 0 = her lavender) and how strong they are (1 = as made)
-const ice={h:0,s:1};try{const v=JSON.parse(localStorage.getItem('ice'));if(v&&isFinite(v.h)&&isFinite(v.s)){ice.h=v.h;ice.s=Math.max(.1,Math.min(1.3,v.s))}}catch{}
+const ice={h:0,s:1};try{localStorage.removeItem('ice');const v=JSON.parse(sessionStorage.getItem('ice'));if(v&&isFinite(v.h)&&isFinite(v.s)){ice.h=v.h;ice.s=Math.max(.1,Math.min(1.3,v.s))}}catch{}
 // Only the light is turned: the midnight blue behind it stays exactly where it is. One matrix does the canvases (an SVG filter) and the words.
 ice.mat=(h=ice.h,s=ice.s)=>{const a=h*Math.PI/180,c=Math.cos(a),n=Math.sin(a),L=.213,M=.715,K=.072,Y=[L,M,K],
  T=[[L+c*(1-L)-n*L,M-c*M-n*M,K-c*K+n*(1-K)],[L-c*L+n*.143,M+c*(1-M)+n*.14,K-c*K-n*.283],[L-c*L-n*(1-L),M-c*M+n*M,K+c*(1-K)+n*K]].map(w=>w.map((v,k)=>Y[k]+(v-Y[k])*s)),N=[11,14,23];
@@ -612,7 +612,7 @@ document.fonts&&document.fonts.ready.then(()=>{room=true;wake()});
  const strong=h=>{h=-(((-h)%360+360)%360);for(let i=0;i<N;i++){const a=STOPS[i],b=i<N-1?STOPS[i+1]:[-360,1];if(h<=a[0]&&h>=b[0])return(a[1]+(b[1]-a[1])*(a[0]-h)/(a[0]-b[0]))*(1-.4*Math.exp(-(((h+208)/30)**2)))}return 1};
  let at=STOPS.reduce((m,s,i)=>Math.abs(wrap(s[0]-ice.h))<Math.abs(wrap(STOPS[m][0]-ice.h))?i:m,0),to=null,hold=0,held=false,near=0,over=false,lit=0,was=0,raf=0,seen=true;
  const say=()=>el.setAttribute('aria-label',`Change the colours of the site (now ${STOPS[at][2]})`);
- const keep=()=>{try{at||ice.h?localStorage.setItem('ice',JSON.stringify({h:ice.h,s:ice.s})):localStorage.removeItem('ice')}catch{}};
+ const keep=()=>{try{at||ice.h?sessionStorage.setItem('ice',JSON.stringify({h:ice.h,s:ice.s})):sessionStorage.removeItem('ice')}catch{}};
  const go=i=>{at=(i+N)%N;say();lit=1;if(quiet.matches){ice.h=wrap(STOPS[at][0]);ice.s=STOPS[at][1];ice.lay();keep();draw(0)}else{to=at;wake()}};
  // like a real pulsing star: up quickly, down slowly
  const beat=p=>{p-=Math.floor(p);return p<.16?Math.sin(p/.16*Math.PI/2):Math.pow(1-(p-.16)/.84,1.7)};
@@ -629,7 +629,7 @@ document.fonts&&document.fonts.ready.then(()=>{room=true;wake()});
  const wake=()=>{if(!raf&&seen&&!quiet.matches){was=performance.now();raf=requestAnimationFrame(frame)}};
  let skip=false;
  el.addEventListener('pointerdown',e=>{e.stopPropagation();skip=false;if(e.button||quiet.matches)return;hold=setTimeout(()=>{held=true;to=null;wake()},380)});
- const drop=()=>{clearTimeout(hold);if(!held)return;held=false;skip=true;at=STOPS.reduce((m,s,i)=>Math.abs(wrap(s[0]-ice.h))<Math.abs(wrap(STOPS[m][0]-ice.h))?i:m,0);say();try{localStorage.setItem('ice',JSON.stringify({h:ice.h,s:ice.s}))}catch{}};
+ const drop=()=>{clearTimeout(hold);if(!held)return;held=false;skip=true;at=STOPS.reduce((m,s,i)=>Math.abs(wrap(s[0]-ice.h))<Math.abs(wrap(STOPS[m][0]-ice.h))?i:m,0);say();try{sessionStorage.setItem('ice',JSON.stringify({h:ice.h,s:ice.s}))}catch{}};
  for(const t of['pointerup','pointercancel','pointerleave'])el.addEventListener(t,drop);el.addEventListener('contextmenu',e=>e.preventDefault());
  el.addEventListener('click',()=>{if(skip){skip=false;return}go(at+1)});
  el.addEventListener('pointerenter',e=>{over=e.pointerType!=='touch'});el.addEventListener('pointerleave',()=>{over=false});
