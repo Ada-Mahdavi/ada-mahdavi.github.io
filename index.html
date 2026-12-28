@@ -7,14 +7,14 @@
 <meta property="og:image" content="https://ada-mahdavi.github.io/img/share.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0b0e17">
 <script>
 // ice: how far the colours are turned (degrees, 0 = her lavender) and how strong they are (1 = as made)
-const ice={h:0,s:1};try{localStorage.removeItem('ice');const v=JSON.parse(sessionStorage.getItem('ice'));if(v&&isFinite(v.h)&&isFinite(v.s)){ice.h=v.h;ice.s=Math.max(.1,Math.min(1.3,v.s))}}catch{}
+const ice={h:0,s:1};try{localStorage.removeItem('ice');sessionStorage.removeItem('ice')}catch{}
 // Only the light is turned: the midnight blue behind it stays exactly where it is. One matrix does the canvases (an SVG filter) and the words.
 ice.mat=(h=ice.h,s=ice.s)=>{const a=h*Math.PI/180,c=Math.cos(a),n=Math.sin(a),L=.213,M=.715,K=.072,Y=[L,M,K],
  T=[[L+c*(1-L)-n*L,M-c*M-n*M,K-c*K+n*(1-K)],[L-c*L+n*.143,M+c*(1-M)+n*.14,K-c*K-n*.283],[L-c*L-n*(1-L),M-c*M+n*M,K+c*(1-K)+n*K]].map(w=>w.map((v,k)=>Y[k]+(v-Y[k])*s)),N=[11,14,23];
  return T.map((w,i)=>[...w,N[i]-w[0]*N[0]-w[1]*N[1]-w[2]*N[2]])};
 ice.turn=(c,h,s)=>ice.mat(h,s).map(w=>Math.max(0,Math.min(255,Math.round(w[0]*c[0]+w[1]*c[1]+w[2]*c[2]+w[3]))));
-ice.vars={line:[32,38,58],dim:[70,80,105],gray:[127,139,166],txt:[188,198,222],moon:[223,229,245],mid:[143,163,209],lav:[185,160,245]};
-ice.lay=()=>{const e=document.documentElement,own=!ice.h&&ice.s===1;for(const k in ice.vars)own?e.style.removeProperty('--'+k):e.style.setProperty('--'+k,`rgb(${ice.turn(ice.vars[k])})`);
+// only the sky takes the colour: the moon stays grey and the words stay as they are
+ice.lay=()=>{const e=document.documentElement,own=!ice.h&&ice.s===1;
  const f=document.getElementById('icem');if(f)f.setAttribute('values',ice.mat().map(w=>w.slice(0,3).map(v=>v.toFixed(4)).join(' ')+' 0 '+(w[3]/255).toFixed(5)).join(' ')+' 0 0 0 1 0');
  own?e.style.removeProperty('--ice'):e.style.setProperty('--ice','url(#ice)')};
 ice.lay()</script>
@@ -89,11 +89,11 @@ h1 i{font-style:normal;color:#2c3449}
 .mail{font:400 clamp(1.4rem,4.4vw,2rem)/1.4 var(--mono);letter-spacing:-.02em;display:inline-block;margin:.5rem 0 1.5rem;overflow-wrap:anywhere}.mail:hover{color:var(--lav)}
 #copy{font:1rem var(--mono);color:var(--txt);background:none;border:2px solid var(--line);min-height:44px;padding:0 1.1rem;cursor:pointer;transition:.2s}#copy:hover{border-color:var(--gray)}
 main h1:focus,main h1:focus-visible{outline:none}#drift{right:auto;bottom:auto}#other{text-shadow:0 0 5px var(--night),0 0 5px var(--night),0 0 9px var(--night)}
-body>canvas,#ground canvas{filter:var(--ice,none)}h1 i{color:var(--line)}
+#sky,#stars,#sheet{filter:var(--ice,none)}
 /* a pinch of coloured stars, top right: press for the next colour, hold to sweep */
 #hue{position:absolute;top:18px;right:10px;width:44px;height:44px;z-index:5;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;transition:opacity .6s}
 #hue canvas{display:block;width:44px;height:44px}#hue:focus{outline:none}#hue:focus-visible::after{content:"";position:absolute;left:14px;right:14px;bottom:3px;border-bottom:2px dotted var(--lav)}
-.open #hue{opacity:0}
+.open #hue{opacity:0;pointer-events:none}
 /* the opening */
 .open nav a,.open nav a::before{transition:none}
 #film{position:absolute;left:0;top:0;z-index:-1;display:none;pointer-events:none}body:not(.home) #film{display:none!important}
@@ -116,7 +116,7 @@ body>canvas,#ground canvas{filter:var(--ice,none)}h1 i{color:var(--line)}
   <p id="hi">Hey there, I'm <b>Ada</b>. I like building things that are interesting to think about or pleasant to look at.</p>
   <nav aria-label="Main"><a href="#projects">projects</a><a href="#writeups">writeups</a><a href="Ada_Mahdavi_Resume.pdf">resume</a><a href="https://github.com/AdaMahdavi">github</a><a href="#contact">contact</a></nav>
 </header>
-<button id="hue" type="button" aria-label="Change the colours of the site"><canvas width="132" height="132"></canvas></button>
+<button id="hue" type="button" aria-label="Change the colours of the sky"><canvas width="132" height="132"></canvas></button>
 <button id="other" type="button">another sky</button>
 
 <main>
@@ -491,7 +491,7 @@ const say={
  plan:[[.56,0,[164,166,216],[223,229,245]],[.60,0,[138,146,196],[188,198,222]],[0,.38,[132,140,192],[188,198,222]]],
  begin(){this.end();const w=innerWidth;this.set=[];[$('name'),document.querySelector('nav'),$('hi')].forEach((el,p)=>{if(p<2&&getComputedStyle(el).opacity>.02)return; // the picture was so late that these came up without it
    const B=el.getBoundingClientRect();this.set.push({el,p,a:.12*B.left/w,b:.12*B.right/w})})},
- at(t,k){if(!this.set)return;const mixc=(a,b,q)=>`rgb(${ice.turn(a.map((c,i)=>mix(c,b[i],q)))})`;
+ at(t,k){if(!this.set)return;const mixc=(a,b,q)=>`rgb(${a.map((c,i)=>Math.round(mix(c,b[i],q)))})`;
   for(const S of this.set){const[dim,late,c0,c1]=this.plan[S.p],s=S.el.style,star=dim*sm(0,1.1,t),l=u=>Math.max(k,star+(1-dim)*this.moon(t-late-mix(S.a,S.b,u))),q=Math.pow(Math.max(k,this.moon(t-late-S.a)),.8); // (light and colour multiply: without this the words would look later than the moon)
    s.animation='none';s.opacity=1;s.color=mixc(c0,c1,q);if(S.p===1)s.setProperty('--mid',mixc([98,108,168],[143,163,209],q));
    const e=l(1);s.maskImage=s.webkitMaskImage=e>.999?'none':`linear-gradient(90deg,${[0,.25,.5,.75,1].map(u=>`rgba(0,0,0,${l(u).toFixed(3)})`)})`}},
@@ -611,9 +611,8 @@ document.fonts&&document.fonts.ready.then(()=>{room=true;wake()});
  // paler through yellow and green, which otherwise turn to mud
  const strong=h=>{h=-(((-h)%360+360)%360);for(let i=0;i<N;i++){const a=STOPS[i],b=i<N-1?STOPS[i+1]:[-360,1];if(h<=a[0]&&h>=b[0])return(a[1]+(b[1]-a[1])*(a[0]-h)/(a[0]-b[0]))*(1-.4*Math.exp(-(((h+208)/30)**2)))}return 1};
  let at=STOPS.reduce((m,s,i)=>Math.abs(wrap(s[0]-ice.h))<Math.abs(wrap(STOPS[m][0]-ice.h))?i:m,0),to=null,hold=0,held=false,near=0,over=false,lit=0,was=0,raf=0,seen=true;
- const say=()=>el.setAttribute('aria-label',`Change the colours of the site (now ${STOPS[at][2]})`);
- const keep=()=>{try{at||ice.h?sessionStorage.setItem('ice',JSON.stringify({h:ice.h,s:ice.s})):sessionStorage.removeItem('ice')}catch{}};
- const go=i=>{at=(i+N)%N;say();lit=1;if(quiet.matches){ice.h=wrap(STOPS[at][0]);ice.s=STOPS[at][1];ice.lay();keep();draw(0)}else{to=at;wake()}};
+ const say=()=>el.setAttribute('aria-label',`Change the colours of the sky (now ${STOPS[at][2]})`);
+ const go=i=>{at=(i+N)%N;say();lit=1;if(quiet.matches){ice.h=wrap(STOPS[at][0]);ice.s=STOPS[at][1];ice.lay();draw(0)}else{to=at;wake()}};
  // like a real pulsing star: up quickly, down slowly
  const beat=p=>{p-=Math.floor(p);return p<.16?Math.sin(p/.16*Math.PI/2):Math.pow(1-(p-.16)/.84,1.7)};
  function draw(t){x.setTransform(3,0,0,3,0,0);x.clearRect(0,0,44,44);
@@ -624,12 +623,12 @@ document.fonts&&document.fonts.ready.then(()=>{room=true;wake()});
  function frame(now){raf=0;const dt=Math.min(.05,(now-was)/1000);if(!to&&to!==0&&!held&&!lit&&now-was<30){raf=requestAnimationFrame(frame);return}was=now;
   near+=((over?1:0)-near)*Math.min(1,dt*7);lit=lit<.01?0:lit*Math.exp(-dt*2.2);
   if(held){ice.h=wrap(ice.h-dt*62);ice.s=strong(ice.h);ice.lay();lit=Math.max(lit,.5)}
-  else if(to!==null){const a=wrap(STOPS[to][0]-ice.h),k=1-Math.exp(-dt*4.2);if(Math.abs(a)<.5){ice.h=wrap(STOPS[to][0]);ice.s=STOPS[to][1];to=null;ice.lay();keep()}else{ice.h=wrap(ice.h+a*k);ice.s+=((Math.abs(a)<14?STOPS[to][1]:strong(ice.h))-ice.s)*Math.min(1,k*2);ice.lay()}}
+  else if(to!==null){const a=wrap(STOPS[to][0]-ice.h),k=1-Math.exp(-dt*4.2);if(Math.abs(a)<.5){ice.h=wrap(STOPS[to][0]);ice.s=STOPS[to][1];to=null;ice.lay()}else{ice.h=wrap(ice.h+a*k);ice.s+=((Math.abs(a)<14?STOPS[to][1]:strong(ice.h))-ice.s)*Math.min(1,k*2);ice.lay()}}
   draw(now/1000);if(seen&&!quiet.matches)raf=requestAnimationFrame(frame)}
  const wake=()=>{if(!raf&&seen&&!quiet.matches){was=performance.now();raf=requestAnimationFrame(frame)}};
  let skip=false;
  el.addEventListener('pointerdown',e=>{e.stopPropagation();skip=false;if(e.button||quiet.matches)return;hold=setTimeout(()=>{held=true;to=null;wake()},380)});
- const drop=()=>{clearTimeout(hold);if(!held)return;held=false;skip=true;at=STOPS.reduce((m,s,i)=>Math.abs(wrap(s[0]-ice.h))<Math.abs(wrap(STOPS[m][0]-ice.h))?i:m,0);say();try{sessionStorage.setItem('ice',JSON.stringify({h:ice.h,s:ice.s}))}catch{}};
+ const drop=()=>{clearTimeout(hold);if(!held)return;held=false;skip=true;at=STOPS.reduce((m,s,i)=>Math.abs(wrap(s[0]-ice.h))<Math.abs(wrap(STOPS[m][0]-ice.h))?i:m,0);say();};
  for(const t of['pointerup','pointercancel','pointerleave'])el.addEventListener(t,drop);el.addEventListener('contextmenu',e=>e.preventDefault());
  el.addEventListener('click',()=>{if(skip){skip=false;return}go(at+1)});
  el.addEventListener('pointerenter',e=>{over=e.pointerType!=='touch'});el.addEventListener('pointerleave',()=>{over=false});
