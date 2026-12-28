@@ -9,8 +9,9 @@
 // ice: how far the colours are turned (degrees, 0 = her lavender) and how strong they are (1 = as made)
 const ice={h:0,s:1};try{localStorage.removeItem('ice');sessionStorage.removeItem('ice')}catch{}
 // Only the light is turned: the midnight blue behind it stays exactly where it is. One matrix does the canvases (an SVG filter) and the words.
-ice.mat=(h=ice.h,s=ice.s)=>{const a=h*Math.PI/180,c=Math.cos(a),n=Math.sin(a),L=.213,M=.715,K=.072,Y=[L,M,K],
- T=[[L+c*(1-L)-n*L,M-c*M-n*M,K-c*K+n*(1-K)],[L-c*L+n*.143,M+c*(1-M)+n*.14,K-c*K-n*.283],[L-c*L-n*(1-L),M-c*M+n*M,K+c*(1-K)+n*K]].map(w=>w.map((v,k)=>Y[k]+(v-Y[k])*s)),N=[11,14,23];
+ice.blue=[.48,.95,1.95];ice.glow=h=>.8*Math.exp(-(((h+42)/19)**2)); // at the blue stop all the dust, grey and lavender alike, is drawn to one clear luminous blue
+ice.mat=(h=ice.h,s=ice.s,g=ice.glow(h))=>{const a=h*Math.PI/180,c=Math.cos(a),n=Math.sin(a),L=.213,M=.715,K=.072,Y=[L,M,K],
+ T=[[L+c*(1-L)-n*L,M-c*M-n*M,K-c*K+n*(1-K)],[L-c*L+n*.143,M+c*(1-M)+n*.14,K-c*K-n*.283],[L-c*L-n*(1-L),M-c*M+n*M,K+c*(1-K)+n*K]].map(w=>w.map((v,k)=>Y[k]+(v-Y[k])*s)).map((w,i)=>w.map((v,k)=>v*(1-g)+ice.blue[i]*Y[k]*g)),N=[11,14,23];
  return T.map((w,i)=>[...w,N[i]-w[0]*N[0]-w[1]*N[1]-w[2]*N[2]])};
 ice.turn=(c,h,s)=>ice.mat(h,s).map(w=>Math.max(0,Math.min(255,Math.round(w[0]*c[0]+w[1]*c[1]+w[2]*c[2]+w[3]))));
 // the sky takes the colour, and her name (with the other lavender touches) follows it. The moon stays grey and the rest of the words stay as they are
@@ -607,7 +608,7 @@ document.fonts&&document.fonts.ready.then(()=>{room=true;wake()});
 {const el=document.getElementById('hue'),x=el.firstChild.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion:reduce)');
  // x, y, size, own colour (degrees from the site's), own beat. A loose pinch, no figure.
  const S=[[22.5,19.5,1.55,0,0],[14,24.5,1.05,62,.31],[29.5,26,1.2,-58,.55],[26.5,12.5,.85,118,.18],[17.5,33,.8,-104,.72],[34.5,17.5,.7,30,.86],[9.5,16.5,.65,-150,.47],[20,8.5,.6,-30,.64],[32,34.5,.6,160,.08],[37,28.5,.5,92,.38],[12.5,30.5,.45,-80,.93]];
- const STOPS=[[0,1,'lavender'],[-42,.95,'sky'],[-88,.85,'glacier'],[-140,.8,'mint'],[-258,.85,'peach'],[-308,.95,'rose']],N=STOPS.length,wrap=a=>((a+180)%360+360)%360-180;
+ const STOPS=[[0,1,'lavender'],[-42,1,'blue'],[-88,.85,'glacier'],[-258,.85,'peach'],[-308,.95,'rose']],N=STOPS.length,wrap=a=>((a+180)%360+360)%360-180;
  // paler through yellow and green, which otherwise turn to mud
  const strong=h=>{h=-(((-h)%360+360)%360);for(let i=0;i<N;i++){const a=STOPS[i],b=i<N-1?STOPS[i+1]:[-360,1];if(h<=a[0]&&h>=b[0])return(a[1]+(b[1]-a[1])*(a[0]-h)/(a[0]-b[0]))*(1-.4*Math.exp(-(((h+208)/30)**2)))}return 1};
  let at=STOPS.reduce((m,s,i)=>Math.abs(wrap(s[0]-ice.h))<Math.abs(wrap(STOPS[m][0]-ice.h))?i:m,0),to=null,hold=0,held=false,near=0,over=false,lit=0,was=0,raf=0,seen=true;
